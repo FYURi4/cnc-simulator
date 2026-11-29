@@ -18,7 +18,7 @@ impl App {
             .as_ref()
             .map(|window| window.scale_factor() as f32)
             .unwrap_or(1.0)
-            .max(1.0);
+            .max(0.1);
         let cursor_points = Vec2::new(
             position.x as f32 / pixels_per_point,
             position.y as f32 / pixels_per_point,
