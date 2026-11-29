@@ -224,9 +224,24 @@ impl App {
                         *ui_action = UiAction::SetOriginToCursorConfirmed;
                         ui.close();
                     }
+                });
+                ui.menu_button("Window", |ui| {
+                    ui.heading("Right-side panels");
                     ui.separator();
                     ui.checkbox(show_outliner, "Outliner");
                     ui.checkbox(show_properties, "Properties");
+                    ui.separator();
+                    if ui.button("Show All Panels").clicked() {
+                        *show_outliner = true;
+                        *show_properties = true;
+                        ui.close();
+                    }
+                    if ui.button("Hide All Panels").clicked() {
+                        *show_outliner = false;
+                        *show_properties = false;
+                        ui.close();
+                    }
+                    ui.separator();
                     if ui.button("Reset Workspace").clicked() {
                         *show_outliner = true;
                         *show_properties = true;

@@ -60,44 +60,84 @@ pub fn show_node(
     let is_folder = scene.world.get::<crate::types::Folder>(entity).is_some();
     let is_grid = entity == grid;
     let id = ui.make_persistent_id(entity);
-    let state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true);
+    let mut collapsing =
+        egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true);
+    let header_response = ui.horizontal(|ui| {
+        collapsing.show_toggle_button(
+            ui,
+            egui::collapsing_header::paint_default_icon,
+        );
 
-    let (_toggle_response, header_response, _) = state.show_header(ui, |ui| {
-        if *editing == Some(entity) {
-            let response = ui.add(egui::TextEdit::singleline(editing_name).desired_width(140.0));
-            if !response.has_focus() { response.request_focus(); }
-            if response.lost_focus() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+        let row_response = if *editing == Some(entity) {
+            let response = ui.add(
+                egui::TextEdit::singleline(editing_name).desired_width(140.0),
+            );
+            if !response.has_focus() {
+                response.request_focus();
+            }
+            if response.lost_focus()
+                || ui.input(|input| input.key_pressed(egui::Key::Enter))
+            {
                 let name = editing_name.trim();
-                if !name.is_empty() { scene.set_name(entity, name.to_owned()); }
+                if !name.is_empty() {
+                    scene.set_name(entity, name.to_owned());
+                }
                 *editing = None;
-            } else if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            } else if ui.input(|input| input.key_pressed(egui::Key::Escape)) {
                 *editing = None;
             }
             response
         } else {
-            let icon = if is_grid { "▦" } else if is_folder { "📁" } else { "◈" };
+            let icon = if is_grid {
+                "▦"
+            } else if is_folder {
+                "📁"
+            } else {
+                "◈"
+            };
             let label = format!("{icon}  {raw_name}");
             let label = if is_selected {
-                egui::RichText::new(label).strong().color(egui::Color32::YELLOW)
-            } else { egui::RichText::new(label) };
+                egui::RichText::new(label)
+                    .strong()
+                    .color(egui::Color32::YELLOW)
+            } else {
+                egui::RichText::new(label)
+            };
             ui.add_sized(
                 [ui.available_width(), 22.0],
-                egui::Button::selectable(is_selected, label).sense(egui::Sense::click_and_drag()),
+                egui::Button::selectable(is_selected, label)
+                    .sense(egui::Sense::click_and_drag()),
             )
-        }
-    }).body(|ui| {
-        for child in children {
-            show_node(ui, scene, child, grid, selected, editing, editing_name,
-                new_selection, new_drop, ui_action);
-        }
+        };
+        row_response
     });
 
     let row_response = &header_response.inner;
-    if row_response.clicked() { *new_selection = Some(entity); }
     if row_response.double_clicked() {
         *editing_name = raw_name.clone();
         *editing = Some(entity);
+    } else if row_response.clicked() && *editing != Some(entity) {
+        *new_selection = Some(entity);
+        collapsing.toggle(ui);
     }
+
+    collapsing.show_body_indented(&header_response.response, ui, |ui| {
+        for child in children {
+            show_node(
+                ui,
+                scene,
+                child,
+                grid,
+                selected,
+                editing,
+                editing_name,
+                new_selection,
+                new_drop,
+                ui_action,
+            );
+        }
+    });
+
     row_response.context_menu(|ui| {
         if ui.button("Rename").clicked() {
             *editing_name = raw_name.clone();
