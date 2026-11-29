@@ -198,7 +198,7 @@ impl App {
                                 self.paste_clipboard(Vec3::ZERO);
                             }
                             KeyCode::KeyV if ctrl => {
-                                self.paste_clipboard(Vec3::new(0.02, 0.0, 0.0));
+                                self.paste_clipboard(Vec3::ZERO);
                             }
                             KeyCode::KeyZ if ctrl => {
                                 self.pending_undo = true;
@@ -214,7 +214,7 @@ impl App {
                             }
                             KeyCode::KeyD if ctrl => {
                                 self.copy_selection();
-                                self.paste_clipboard(Vec3::new(0.02, 0.0, 0.0));
+                                self.paste_clipboard(Vec3::ZERO);
                             }
                             KeyCode::KeyA if !ctrl && self.edit_mode == EditMode::Object => {
                                 let mut all_entities: Vec<Entity> = Vec::new();
