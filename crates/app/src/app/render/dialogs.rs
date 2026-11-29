@@ -88,7 +88,6 @@ impl App {
                 });
         }
 
-
         if *show_open {
             egui::Window::new("Open CNC Project")
                 .default_size([360.0, 110.0])
@@ -101,7 +100,9 @@ impl App {
                             *ui_action = UiAction::Load;
                             *show_open = false;
                         }
-                        if ui.button("Cancel").clicked() { *show_open = false; }
+                        if ui.button("Cancel").clicked() {
+                            *show_open = false;
+                        }
                     });
                 });
         }

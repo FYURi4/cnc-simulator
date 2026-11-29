@@ -3,10 +3,10 @@ use crate::app::App;
 use crate::types::{EditMode, Selection, UiAction};
 use crate::ui::TreeDrop;
 use bevy_ecs::prelude::Entity;
-use engine_core::Scene;
-use engine_render::mesh::Vertex;
 use egui::{Id, Rect, Ui, WidgetText};
 use egui_dock::TabViewer;
+use engine_core::Scene;
+use engine_render::mesh::Vertex;
 
 pub(super) struct WorkspaceTabViewer<'a> {
     pub scene: &'a mut Scene,
@@ -47,7 +47,9 @@ impl TabViewer for WorkspaceTabViewer<'_> {
                 .show_ui(ui, |ui| {
                     ui.add_enabled_ui(
                         self.viewport_count == 0 || tab.kind == EditorKind::Viewport,
-                        |ui| ui.selectable_value(&mut tab.kind, EditorKind::Viewport, "3D Viewport"),
+                        |ui| {
+                            ui.selectable_value(&mut tab.kind, EditorKind::Viewport, "3D Viewport")
+                        },
                     );
                     ui.selectable_value(&mut tab.kind, EditorKind::Outliner, "Outliner");
                     ui.selectable_value(&mut tab.kind, EditorKind::Properties, "Properties");

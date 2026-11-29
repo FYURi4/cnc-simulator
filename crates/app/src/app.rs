@@ -17,7 +17,12 @@ mod workspace;
 use workspace::{default_workspace, EditorTab};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum PendingOperation { NewProject, OpenProject, CloseProject, Exit }
+pub enum PendingOperation {
+    NewProject,
+    OpenProject,
+    CloseProject,
+    Exit,
+}
 
 pub struct App {
     pub state: Option<State>,

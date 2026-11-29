@@ -19,18 +19,20 @@ use crate::ui::TreeDrop;
 use dock::WorkspaceTabViewer;
 use egui_dock::DockArea;
 
-
 fn apply_tree_drop(scene: &mut Scene, drop: TreeDrop, grid: Option<Entity>) -> bool {
     match drop {
         TreeDrop::Into { child, parent } => {
-            if Some(child) == grid || scene.get_name(child) == Some("3D Cursor")
-                || (Some(parent) != grid && scene.world.get::<Folder>(parent).is_none()) {
+            if Some(child) == grid
+                || scene.get_name(child) == Some("3D Cursor")
+                || (Some(parent) != grid && scene.world.get::<Folder>(parent).is_none())
+            {
                 return false;
             }
             scene.reparent_preserve_world(child, parent)
         }
         TreeDrop::Before { child, target } | TreeDrop::After { child, target } => {
-            if Some(child) == grid || child == target || scene.get_name(child) == Some("3D Cursor") {
+            if Some(child) == grid || child == target || scene.get_name(child) == Some("3D Cursor")
+            {
                 return false;
             }
             let Some(parent) = scene.world.get::<Parent>(target).map(|p| p.0) else {
@@ -220,7 +222,11 @@ impl App {
         self.workspace = workspace;
         self.next_editor_tab_id = next_editor_tab_id;
         if let Some(rect) = viewport_rect {
-            let pixels_per_point = self.window.as_ref().map(|window| window.scale_factor() as f32).unwrap_or(1.0);
+            let pixels_per_point = self
+                .window
+                .as_ref()
+                .map(|window| window.scale_factor() as f32)
+                .unwrap_or(1.0);
             self.viewport_origin = Vec2::new(rect.min.x, rect.min.y) * pixels_per_point;
             self.viewport_size = Vec2::new(rect.width(), rect.height()) * pixels_per_point;
         } else {

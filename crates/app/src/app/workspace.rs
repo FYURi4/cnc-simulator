@@ -48,11 +48,7 @@ pub fn has_editor(workspace: &DockState<EditorTab>, kind: EditorKind) -> bool {
     workspace.find_tab_from(|tab| tab.kind == kind).is_some()
 }
 
-pub fn add_editor(
-    workspace: &mut DockState<EditorTab>,
-    next_id: &mut u64,
-    kind: EditorKind,
-) {
+pub fn add_editor(workspace: &mut DockState<EditorTab>, next_id: &mut u64, kind: EditorKind) {
     if has_editor(workspace, kind) {
         return;
     }

@@ -289,8 +289,14 @@ impl App {
         let Some(state) = self.state.as_ref() else {
             return;
         };
-        let precision = if self.input.keys.contains(&winit::keyboard::KeyCode::ShiftLeft)
-            || self.input.keys.contains(&winit::keyboard::KeyCode::ShiftRight)
+        let precision = if self
+            .input
+            .keys
+            .contains(&winit::keyboard::KeyCode::ShiftLeft)
+            || self
+                .input
+                .keys
+                .contains(&winit::keyboard::KeyCode::ShiftRight)
         {
             0.1
         } else {

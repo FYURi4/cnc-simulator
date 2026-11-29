@@ -5,8 +5,8 @@ use crate::geometry::*;
 use crate::io::*;
 use crate::types::*;
 use bevy_ecs::prelude::*;
-use engine_render::mesh::MeshKind;
 use engine_core::Parent;
+use engine_render::mesh::MeshKind;
 use glam::{Vec2, Vec3};
 use winit::{
     event::{ElementState, KeyEvent},
@@ -15,7 +15,9 @@ use winit::{
 
 impl App {
     fn copy_selection(&mut self) {
-        let Some(entity) = self.selected else { return; };
+        let Some(entity) = self.selected else {
+            return;
+        };
         if Some(entity) == self.grid_entity || self.scene.get_name(entity) == Some("3D Cursor") {
             return;
         }
@@ -23,28 +25,49 @@ impl App {
     }
 
     fn paste_clipboard(&mut self, offset: Vec3) {
-        let Some(snapshot) = self.clipboard.clone() else { return; };
-        if snapshot.roots.is_empty() { return; }
-        let parent = self.selected.and_then(|selected| {
-            if self.scene.world.get::<Folder>(selected).is_some() {
-                Some(selected)
-            } else {
-                self.scene.world.get::<Parent>(selected).map(|p| p.0)
-                    .filter(|parent| self.scene.world.get::<Folder>(*parent).is_some())
-            }
-        }).or(self.grid_entity);
-        let Some(state) = self.state.as_mut() else { return; };
+        let Some(snapshot) = self.clipboard.clone() else {
+            return;
+        };
+        if snapshot.roots.is_empty() {
+            return;
+        }
+        let parent = self
+            .selected
+            .and_then(|selected| {
+                if self.scene.world.get::<Folder>(selected).is_some() {
+                    Some(selected)
+                } else {
+                    self.scene
+                        .world
+                        .get::<Parent>(selected)
+                        .map(|p| p.0)
+                        .filter(|parent| self.scene.world.get::<Folder>(*parent).is_some())
+                }
+            })
+            .or(self.grid_entity);
+        let Some(state) = self.state.as_mut() else {
+            return;
+        };
         let mut last_pasted = None;
         for root in &snapshot.roots {
             last_pasted = Some(paste_node(
-                &mut self.scene, &mut self.render_map, state, root, parent, offset,
+                &mut self.scene,
+                &mut self.render_map,
+                state,
+                root,
+                parent,
+                offset,
             ));
         }
         self.selected = last_pasted;
         self.selected_elements.clear();
         update_edit_handles(
-            state, &mut self.scene, self.edit_mode, self.select_mode,
-            self.selected, &mut self.edit_handles,
+            state,
+            &mut self.scene,
+            self.edit_mode,
+            self.select_mode,
+            self.selected,
+            &mut self.edit_handles,
         );
         self.history.record(capture_snapshot(&mut self.scene));
     }

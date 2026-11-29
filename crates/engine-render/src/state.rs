@@ -526,12 +526,12 @@ impl State {
                 rp.set_scissor_rect(x, y, width, height);
                 rp.set_bind_group(0, &self.camera_bind_group, &[]);
                 rp.set_pipeline(&self.solid_pipeline);
-            for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Solid) {
-                rp.set_bind_group(1, &obj.bind_group, &[]);
-                rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
-                rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
-                rp.draw_indexed(0..obj.mesh.index_count, 0, 0..1);
-            }
+                for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Solid) {
+                    rp.set_bind_group(1, &obj.bind_group, &[]);
+                    rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
+                    rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+                    rp.draw_indexed(0..obj.mesh.index_count, 0, 0..1);
+                }
             }
         }
 
@@ -563,12 +563,12 @@ impl State {
                 rp.set_scissor_rect(x, y, width, height);
                 rp.set_bind_group(0, &self.camera_bind_group, &[]);
                 rp.set_pipeline(&self.grid_pipeline);
-            for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Grid) {
-                rp.set_bind_group(1, &obj.bind_group, &[]);
-                rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
-                rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
-                rp.draw_indexed(0..obj.mesh.index_count, 0, 0..1);
-            }
+                for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Grid) {
+                    rp.set_bind_group(1, &obj.bind_group, &[]);
+                    rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
+                    rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+                    rp.draw_indexed(0..obj.mesh.index_count, 0, 0..1);
+                }
             }
         }
 
@@ -600,12 +600,12 @@ impl State {
                 rp.set_scissor_rect(x, y, width, height);
                 rp.set_pipeline(&self.solid_pipeline);
                 rp.set_bind_group(0, &self.camera_bind_group, &[]);
-            for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Gizmo) {
-                rp.set_bind_group(1, &obj.bind_group, &[]);
-                rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
-                rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
-                rp.draw_indexed(0..obj.mesh.index_count, 0, 0..1);
-            }
+                for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Gizmo) {
+                    rp.set_bind_group(1, &obj.bind_group, &[]);
+                    rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
+                    rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+                    rp.draw_indexed(0..obj.mesh.index_count, 0, 0..1);
+                }
             }
         }
 

@@ -1,0 +1,160 @@
+{
+  "format": "cnc-simulator-project",
+  "version": 1,
+  "grid_settings": {
+    "visible": true,
+    "color": [
+      0.5,
+      0.5,
+      0.5,
+      1.0
+    ],
+    "grid_type": "grid",
+    "unit": "mm",
+    "step_x": 5.0,
+    "step_y": 5.0
+  },
+  "scene": {
+    "roots": [
+      {
+        "name": "3D Cursor",
+        "mesh_kind": "Cursor3D",
+        "transform": {
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "pivot_offset": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "is_locked": false,
+        "is_folder": false,
+        "custom_mesh": null,
+        "children": []
+      },
+      {
+        "name": "Grid",
+        "mesh_kind": "Plane",
+        "transform": {
+          "translation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "pivot_offset": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "is_locked": true,
+        "is_folder": false,
+        "custom_mesh": null,
+        "children": [
+          {
+            "name": "Cuberus",
+            "mesh_kind": "Cube",
+            "transform": {
+              "translation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "pivot_offset": [
+                0.0,
+                0.005,
+                0.0
+              ]
+            },
+            "is_locked": false,
+            "is_folder": false,
+            "custom_mesh": {
+              "vertices": [
+                [
+                  -0.005,
+                  -0.005,
+                  0.005
+                ],
+                [
+                  0.005,
+                  -0.005,
+                  0.005
+                ],
+                [
+                  0.005,
+                  0.005,
+                  0.005
+                ],
+                [
+                  -0.005,
+                  0.005,
+                  0.005
+                ],
+                [
+                  0.005,
+                  -0.005,
+                  -0.005
+                ],
+                [
+                  -0.005,
+                  -0.005,
+                  -0.005
+                ],
+                [
+                  -0.005,
+                  0.005,
+                  -0.005
+                ],
+                [
+                  0.005,
+                  0.005,
+                  -0.005
+                ]
+              ],
+              "deleted_faces": [],
+              "custom_faces": null
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

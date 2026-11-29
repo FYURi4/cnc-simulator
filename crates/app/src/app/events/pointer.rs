@@ -17,11 +17,17 @@ impl App {
         let delta = new_pos - self.input.cursor_pos;
         self.input.cursor_pos = new_pos;
 
+        // Навигация камеры доступна только когда курсор внутри области 3D Viewport.
+        let in_viewport = new_pos.x >= 0.0
+            && new_pos.x <= self.viewport_size.x
+            && new_pos.y >= 0.0
+            && new_pos.y <= self.viewport_size.y;
+
         if self.transform_operation.is_some() && !self.input.mmb_down && !self.input.rmb_down {
             self.update_transform_operation(new_pos);
         }
 
-        if self.input.mmb_down {
+        if self.input.mmb_down && in_viewport {
             let state = self.state.as_mut().unwrap();
             if self.input.keys.contains(&KeyCode::ShiftLeft)
                 || self.input.keys.contains(&KeyCode::ShiftRight)
@@ -36,7 +42,7 @@ impl App {
             state.update_camera();
         }
 
-        if self.input.rmb_down {
+        if self.input.rmb_down && in_viewport {
             let sensitivity = 0.005;
             let state = self.state.as_mut().unwrap();
             state

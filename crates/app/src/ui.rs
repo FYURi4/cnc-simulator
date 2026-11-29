@@ -20,19 +20,33 @@ fn drop_for_row(
         return None;
     }
     if is_grid {
-        return Some(TreeDrop::Into { child: dragged, parent: target });
+        return Some(TreeDrop::Into {
+            child: dragged,
+            parent: target,
+        });
     }
 
-    let pointer_y = ui.input(|input| input.pointer.hover_pos())
-        .unwrap_or(response.rect.center()).y;
+    let pointer_y = ui
+        .input(|input| input.pointer.hover_pos())
+        .unwrap_or(response.rect.center())
+        .y;
     let fraction = ((pointer_y - response.rect.top()) / response.rect.height()).clamp(0.0, 1.0);
 
     if is_folder && (0.25..=0.75).contains(&fraction) {
-        Some(TreeDrop::Into { child: dragged, parent: target })
+        Some(TreeDrop::Into {
+            child: dragged,
+            parent: target,
+        })
     } else if fraction < 0.5 {
-        Some(TreeDrop::Before { child: dragged, target })
+        Some(TreeDrop::Before {
+            child: dragged,
+            target,
+        })
     } else {
-        Some(TreeDrop::After { child: dragged, target })
+        Some(TreeDrop::After {
+            child: dragged,
+            target,
+        })
     }
 }
 
@@ -52,9 +66,14 @@ pub fn show_node(
         return;
     }
 
-    let children: Vec<Entity> = scene.world.get::<engine_core::Children>(entity)
-        .map(|c| c.0.clone()).unwrap_or_default();
-    let raw_name = scene.get_name(entity).map(str::to_owned)
+    let children: Vec<Entity> = scene
+        .world
+        .get::<engine_core::Children>(entity)
+        .map(|c| c.0.clone())
+        .unwrap_or_default();
+    let raw_name = scene
+        .get_name(entity)
+        .map(str::to_owned)
         .unwrap_or_else(|| format!("{:?}", entity));
     let is_selected = selected == Some(entity);
     let is_folder = scene.world.get::<crate::types::Folder>(entity).is_some();
@@ -63,21 +82,14 @@ pub fn show_node(
     let mut collapsing =
         egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true);
     let header_response = ui.horizontal(|ui| {
-        collapsing.show_toggle_button(
-            ui,
-            egui::collapsing_header::paint_default_icon,
-        );
+        collapsing.show_toggle_button(ui, egui::collapsing_header::paint_default_icon);
 
         let row_response = if *editing == Some(entity) {
-            let response = ui.add(
-                egui::TextEdit::singleline(editing_name).desired_width(140.0),
-            );
+            let response = ui.add(egui::TextEdit::singleline(editing_name).desired_width(140.0));
             if !response.has_focus() {
                 response.request_focus();
             }
-            if response.lost_focus()
-                || ui.input(|input| input.key_pressed(egui::Key::Enter))
-            {
+            if response.lost_focus() || ui.input(|input| input.key_pressed(egui::Key::Enter)) {
                 let name = editing_name.trim();
                 if !name.is_empty() {
                     scene.set_name(entity, name.to_owned());
@@ -105,8 +117,7 @@ pub fn show_node(
             };
             ui.add_sized(
                 [ui.available_width(), 22.0],
-                egui::Button::selectable(is_selected, label)
-                    .sense(egui::Sense::click_and_drag()),
+                egui::Button::selectable(is_selected, label).sense(egui::Sense::click_and_drag()),
             )
         };
         row_response
@@ -145,7 +156,10 @@ pub fn show_node(
             ui.close();
         }
         if !is_grid && ui.button("Move to Scene Root").clicked() {
-            *new_drop = Some(TreeDrop::Into { child: entity, parent: grid });
+            *new_drop = Some(TreeDrop::Into {
+                child: entity,
+                parent: grid,
+            });
             ui.close();
         }
         if !is_grid && ui.button("Delete").clicked() {
@@ -158,10 +172,12 @@ pub fn show_node(
     row_response.dnd_set_drag_payload(entity);
     if let Some(dragged) = row_response.dnd_hover_payload::<Entity>() {
         let dragged = *dragged;
-        if dragged != entity && scene.get_name(dragged) != Some("Grid")
+        if dragged != entity
+            && scene.get_name(dragged) != Some("Grid")
             && scene.get_name(dragged) != Some("3D Cursor")
         {
-            if let Some(drop) = drop_for_row(ui, row_response, dragged, entity, is_folder, is_grid) {
+            if let Some(drop) = drop_for_row(ui, row_response, dragged, entity, is_folder, is_grid)
+            {
                 match drop {
                     TreeDrop::Into { .. } => {
                         ui.painter().rect_filled(
@@ -173,14 +189,22 @@ pub fn show_node(
                     TreeDrop::Before { .. } => {
                         let y = row_response.rect.top();
                         ui.painter().line_segment(
-                            [egui::pos2(row_response.rect.left(), y), egui::pos2(row_response.rect.right(), y)],
-                            egui::Stroke::new(2.0, egui::Color32::from_rgb(80, 145, 235)));
+                            [
+                                egui::pos2(row_response.rect.left(), y),
+                                egui::pos2(row_response.rect.right(), y),
+                            ],
+                            egui::Stroke::new(2.0, egui::Color32::from_rgb(80, 145, 235)),
+                        );
                     }
                     TreeDrop::After { .. } => {
                         let y = row_response.rect.bottom();
                         ui.painter().line_segment(
-                            [egui::pos2(row_response.rect.left(), y), egui::pos2(row_response.rect.right(), y)],
-                            egui::Stroke::new(2.0, egui::Color32::from_rgb(80, 145, 235)));
+                            [
+                                egui::pos2(row_response.rect.left(), y),
+                                egui::pos2(row_response.rect.right(), y),
+                            ],
+                            egui::Stroke::new(2.0, egui::Color32::from_rgb(80, 145, 235)),
+                        );
                     }
                 }
             }
@@ -189,7 +213,8 @@ pub fn show_node(
 
     if let Some(dragged) = row_response.dnd_release_payload::<Entity>() {
         let dragged = *dragged;
-        if dragged != entity && scene.get_name(dragged) != Some("Grid")
+        if dragged != entity
+            && scene.get_name(dragged) != Some("Grid")
             && scene.get_name(dragged) != Some("3D Cursor")
         {
             *new_drop = drop_for_row(ui, row_response, dragged, entity, is_folder, is_grid);

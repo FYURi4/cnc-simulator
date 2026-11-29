@@ -77,19 +77,25 @@ impl ApplicationHandler for App {
                     )
                     && !self.state.as_ref().is_some_and(|state| state.egui_ctx.wants_keyboard_input())
         );
+        let is_mouse_input = matches!(&event, WindowEvent::MouseInput { .. });
+        let is_mouse_wheel = matches!(&event, WindowEvent::MouseWheel { .. });
         let resp = self.state.as_mut().unwrap().handle_egui_event(&event);
         if resp.consumed
             && !matches!(event, WindowEvent::RedrawRequested)
             && !is_tab
             && !is_save_shortcut
             && !is_editor_shortcut
+            && !is_mouse_input
+            && !is_mouse_wheel
             && !(self.input.lmb_down || self.input.mmb_down || self.input.rmb_down)
         {
             return;
         }
 
         match event {
-            WindowEvent::CloseRequested => self.request_operation(crate::app::PendingOperation::Exit),
+            WindowEvent::CloseRequested => {
+                self.request_operation(crate::app::PendingOperation::Exit)
+            }
             WindowEvent::Resized(size) => {
                 self.viewport_size = Vec2::new(size.width as f32, size.height as f32);
                 let state = self.state.as_mut().unwrap();
@@ -107,12 +113,42 @@ impl ApplicationHandler for App {
                 if self.viewport_size.x <= 0.0 || self.viewport_size.y <= 0.0 {
                     return;
                 }
+
+                // Проверяем, что курсор находится внутри области 3D Viewport.
+                // Навигация (зум / панорамирование) доступна только когда viewport в фокусе.
+                let state = self.state.as_ref().unwrap();
+                let in_viewport = state.egui_ctx.input(|i| {
+                    let Some(pos) = i.pointer.hover_pos() else {
+                        return false;
+                    };
+                    let px = pos.x;
+                    let py = pos.y;
+                    px >= self.viewport_origin.x
+                        && px < self.viewport_origin.x + self.viewport_size.x
+                        && py >= self.viewport_origin.y
+                        && py < self.viewport_origin.y + self.viewport_size.y
+                });
+
+                if !in_viewport {
+                    return;
+                }
+
                 let scroll = match delta {
                     MouseScrollDelta::LineDelta(_, y) => y,
                     MouseScrollDelta::PixelDelta(position) => position.y as f32 / 100.0,
                 };
+
                 let state = self.state.as_mut().unwrap();
-                state.camera.zoom(scroll);
+                let shift_pressed = state.egui_ctx.input(|i| i.modifiers.shift);
+
+                if shift_pressed {
+                    // Shift + колёсико = панорамирование по вертикали
+                    let pan_delta = glam::Vec2::new(0.0, -scroll * 10.0);
+                    state.camera.pan(pan_delta, self.viewport_size.y);
+                } else {
+                    // Колёсико = зум
+                    state.camera.zoom(scroll);
+                }
                 state.update_camera();
             }
 
