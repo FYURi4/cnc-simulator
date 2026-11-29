@@ -3,7 +3,7 @@ use crate::app::App;
 use bevy_ecs::prelude::*;
 use engine_core::{Parent, Scene};
 use engine_render::mesh::Vertex;
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 mod dialogs;
 mod dock;
 mod numeric_overlay;
