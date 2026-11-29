@@ -53,9 +53,9 @@ impl ApplicationHandler for App {
             return;
         }
 
-        if let WindowEvent::Focused(focused) = event {
-            self.window_focused = focused;
-            if !focused {
+        if let WindowEvent::Focused(focused) = &event {
+            self.window_focused = *focused;
+            if !*focused {
                 // Never leave navigation or transform controls stuck after Alt+Tab.
                 self.input.keys.clear();
                 self.input.lmb_down = false;
