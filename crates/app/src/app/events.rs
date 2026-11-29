@@ -30,6 +30,7 @@ impl ApplicationHandler for App {
                     .expect("create window"),
             );
             self.window = Some(window.clone());
+            self.window_focused = true;
             let size = window.inner_size();
             self.viewport_size = Vec2::new(size.width as f32, size.height as f32);
 
@@ -49,6 +50,27 @@ impl ApplicationHandler for App {
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         if self.window.is_none() || self.state.is_none() {
+            return;
+        }
+
+        if let WindowEvent::Focused(focused) = event {
+            self.window_focused = focused;
+            if !focused {
+                // Never leave navigation or transform controls stuck after Alt+Tab.
+                self.input.keys.clear();
+                self.input.lmb_down = false;
+                self.input.mmb_down = false;
+                self.input.rmb_down = false;
+                self.drag = None;
+                self.drag_moved = false;
+                self.drag_start = None;
+                self.drag_end = None;
+            }
+            return;
+        }
+
+        // Ignore all input while another application owns OS window focus.
+        if !self.window_focused {
             return;
         }
 
