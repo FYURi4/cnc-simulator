@@ -198,7 +198,7 @@ impl App {
                                 self.paste_clipboard(Vec3::ZERO);
                             }
                             KeyCode::KeyV if ctrl => {
-                                self.paste_clipboard(Vec3::new(2.0, 2.0, 0.0));
+                                self.paste_clipboard(Vec3::new(0.02, 0.0, 0.0));
                             }
                             KeyCode::KeyZ if ctrl => {
                                 self.pending_undo = true;
