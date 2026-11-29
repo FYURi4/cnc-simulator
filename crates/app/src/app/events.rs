@@ -118,6 +118,18 @@ impl ApplicationHandler for App {
                 && local.y < self.viewport_size.y
         });
         let pointer_capture = self.input.lmb_down || self.input.mmb_down || self.input.rmb_down;
+        // Camera navigation is an application-level input mode. Do not let
+        // egui_dock consume the initial navigation button/wheel event before
+        // the corresponding state is set.
+        let is_camera_navigation_event = matches!(
+            &event,
+            WindowEvent::MouseWheel { .. }
+                | WindowEvent::MouseInput {
+                    button: winit::event::MouseButton::Middle
+                        | winit::event::MouseButton::Right,
+                    ..
+                }
+        );
 
         // Keep the last cursor position fresh outside the viewport too, so a
         // later wheel event cannot reuse a stale in-viewport coordinate.
@@ -144,6 +156,7 @@ impl ApplicationHandler for App {
             && !is_editor_shortcut
             && !is_viewport_pointer_event
             && !pointer_capture
+            && !is_camera_navigation_event
         {
             return;
         }
@@ -166,14 +179,14 @@ impl ApplicationHandler for App {
                 button,
                 ..
             } => {
-                if pointer_in_viewport || pointer_capture {
+                if pointer_in_viewport
+                    || pointer_capture
+                    || matches!(button, winit::event::MouseButton::Middle | winit::event::MouseButton::Right)
+                {
                     self.handle_mouse_input(btn_state, button);
                 }
             },
             WindowEvent::MouseWheel { delta, .. } => {
-                if !pointer_in_viewport {
-                    return;
-                }
                 let scroll = match delta {
                     MouseScrollDelta::LineDelta(_, y) => y,
                     MouseScrollDelta::PixelDelta(position) => position.y as f32 / 100.0,
