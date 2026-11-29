@@ -83,6 +83,7 @@ impl ApplicationHandler for App {
             && !is_tab
             && !is_save_shortcut
             && !is_editor_shortcut
+            && !(self.input.lmb_down || self.input.mmb_down || self.input.rmb_down)
         {
             return;
         }
@@ -103,6 +104,9 @@ impl ApplicationHandler for App {
                 ..
             } => self.handle_mouse_input(btn_state, button),
             WindowEvent::MouseWheel { delta, .. } => {
+                if self.viewport_size.x <= 0.0 || self.viewport_size.y <= 0.0 {
+                    return;
+                }
                 let scroll = match delta {
                     MouseScrollDelta::LineDelta(_, y) => y,
                     MouseScrollDelta::PixelDelta(position) => position.y as f32 / 100.0,

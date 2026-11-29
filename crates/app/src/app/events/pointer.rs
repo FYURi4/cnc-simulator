@@ -13,7 +13,7 @@ use winit::{
 
 impl App {
     pub(super) fn handle_cursor_moved(&mut self, position: PhysicalPosition<f64>) {
-        let new_pos = Vec2::new(position.x as f32, position.y as f32);
+        let new_pos = Vec2::new(position.x as f32, position.y as f32) - self.viewport_origin;
         let delta = new_pos - self.input.cursor_pos;
         self.input.cursor_pos = new_pos;
 
@@ -214,6 +214,11 @@ impl App {
     }
 
     pub(super) fn handle_mouse_input(&mut self, btn_state: ElementState, button: MouseButton) {
+        if btn_state == ElementState::Pressed
+            && (self.viewport_size.x <= 0.0 || self.viewport_size.y <= 0.0)
+        {
+            return;
+        }
         match button {
             MouseButton::Left => {
                 if btn_state == ElementState::Pressed {

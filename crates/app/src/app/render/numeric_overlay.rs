@@ -3,15 +3,15 @@ use crate::app::App;
 impl App {
     pub(super) fn draw_numeric_overlay(
         ctx: &egui::Context,
-        viewport_size: glam::Vec2,
+        viewport_rect: egui::Rect,
         numeric_overlay: Option<&(String, String, String)>,
     ) {
         if let Some((mode_label, axis_label, value)) = &numeric_overlay {
             egui::Area::new(egui::Id::new("numeric_transform_input"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(egui::pos2(
-                    (viewport_size.x * 0.5 - 110.0).max(8.0),
-                    (viewport_size.y - 76.0).max(8.0),
+                    (viewport_rect.center().x - 110.0).max(viewport_rect.left() + 8.0),
+                    (viewport_rect.bottom() - 76.0).max(viewport_rect.top() + 8.0),
                 ))
                 .show(ctx, |ui| {
                     egui::Frame::popup(ui.style()).show(ui, |ui| {

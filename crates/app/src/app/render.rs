@@ -1,9 +1,11 @@
+use crate::app::workspace::default_workspace;
 use crate::app::App;
 use bevy_ecs::prelude::*;
 use engine_core::{Parent, Scene};
 use engine_render::mesh::Vertex;
 use glam::Vec3;
 mod dialogs;
+mod dock;
 mod numeric_overlay;
 mod outliner;
 mod properties;
@@ -14,6 +16,8 @@ use crate::editor::*;
 use crate::io::capture_snapshot;
 use crate::types::*;
 use crate::ui::TreeDrop;
+use dock::WorkspaceTabViewer;
+use egui_dock::DockArea;
 
 
 fn apply_tree_drop(scene: &mut Scene, drop: TreeDrop, grid: Option<Entity>) -> bool {
@@ -82,8 +86,8 @@ impl App {
         let grid_settings = &mut self.grid_settings;
         let show_save_as = &mut self.show_save_as;
         let show_open = &mut self.show_open;
-        let mut show_outliner = self.show_outliner;
-        let mut show_properties = self.show_properties;
+        let mut workspace = std::mem::replace(&mut self.workspace, default_workspace());
+        let mut next_editor_tab_id = self.next_editor_tab_id;
         let show_color_picker = &mut self.show_color_picker;
         let color_picker_hex = &mut self.color_picker_hex;
         let save_as_path = &mut self.save_as_path;
@@ -111,6 +115,7 @@ impl App {
         // FIX: флаг "было ли изменение через numeric input".
         // Ставится внутри closure, применяется после.
         let mut pending_history_record = false;
+        let mut viewport_rect = None;
         let grid_unit = grid_settings.unit;
 
         let result = state.render_with_ui(|ctx| {
@@ -125,8 +130,6 @@ impl App {
                 GridUnit::Mm => 0.02,
                 GridUnit::M => 0.00002,
             };
-
-            Self::draw_numeric_overlay(ctx, viewport_size, numeric_overlay.as_ref());
 
             Self::draw_top_bar(
                 ctx,
@@ -143,8 +146,8 @@ impl App {
                 &mut numeric_input_mode,
                 &mut transform_space,
                 self.current_project_path.is_some(),
-                &mut show_outliner,
-                &mut show_properties,
+                &mut workspace,
+                &mut next_editor_tab_id,
             );
 
             Self::draw_tools_panel(
@@ -158,29 +161,32 @@ impl App {
                 &mut ui_sel_tool,
             );
 
-            if show_outliner || show_properties {
-                egui::SidePanel::right("right_panel")
-                    .resizable(true)
-                    .default_width(280.0)
-                    .show(ctx, |ui| {
-                        let properties_visible_for_layout = show_properties;
-                        if show_outliner {
-                            Self::draw_outliner(
-                                ui, &mut scene, selected, &mut editing, &mut editing_name,
-                                &mut new_selection, &mut new_drop, &mut ui_action,
-                                &mut show_outliner, properties_visible_for_layout,
-                            );
-                        }
-                        if show_properties {
-                            Self::draw_properties_panel(
-                                ui, &mut scene, selected, edit_m, &selected_elements, drag_speed,
-                                &format_val, &mut pending_history_record, &mut ui_action,
-                                &render_map_clone, &mut pending_vertex_update, cursor_e,
-                                &mut show_properties,
-                            );
-                        }
-                    });
-            }
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(ctx, |ui| {
+                    let mut viewer = WorkspaceTabViewer {
+                        scene: &mut scene,
+                        selected,
+                        editing: &mut editing,
+                        editing_name: &mut editing_name,
+                        new_selection: &mut new_selection,
+                        new_drop: &mut new_drop,
+                        ui_action: &mut ui_action,
+                        edit_mode: edit_m,
+                        selected_elements: &selected_elements,
+                        drag_speed,
+                        format_val: &format_val,
+                        pending_history_record: &mut pending_history_record,
+                        render_map_clone: &render_map_clone,
+                        pending_vertex_update: &mut pending_vertex_update,
+                        cursor_entity: cursor_e,
+                        numeric_overlay: numeric_overlay.as_ref(),
+                        viewport_rect: None,
+                    };
+                    DockArea::new(&mut workspace)
+                        .show_inside(ui, &mut viewer);
+                    viewport_rect = viewer.viewport_rect;
+                });
 
             Self::draw_dialogs(
                 ctx,
@@ -197,6 +203,7 @@ impl App {
                 &mut grid_settings.color,
                 self.pending_operation.is_some(),
             );
+            viewport_rect
         });
 
         if numeric_input_mode != self.numeric_input_mode {
@@ -204,8 +211,16 @@ impl App {
             self.numeric_input_mode.save();
         }
         self.transform_space = transform_space;
-        self.show_outliner = show_outliner;
-        self.show_properties = show_properties;
+        self.workspace = workspace;
+        self.next_editor_tab_id = next_editor_tab_id;
+        if let Some(rect) = viewport_rect {
+            let pixels_per_point = self.window.as_ref().map(|window| window.scale_factor() as f32).unwrap_or(1.0);
+            self.viewport_origin = Vec2::new(rect.min.x, rect.min.y) * pixels_per_point;
+            self.viewport_size = Vec2::new(rect.width(), rect.height()) * pixels_per_point;
+        } else {
+            self.viewport_origin = Vec2::ZERO;
+            self.viewport_size = Vec2::ZERO;
+        }
 
         let gs = &mut self.grid_settings;
         let grid_type_val = match gs.grid_type {

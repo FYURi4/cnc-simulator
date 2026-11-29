@@ -1,3 +1,6 @@
+use crate::app::workspace::{
+    add_editor, default_workspace, has_editor, remove_editor, EditorKind, EditorTab,
+};
 use crate::app::{App, ViewDirection};
 use crate::types::{
     GridSettings, GridType, GridUnit, NumericInputMode, SnapSettings, SnapTarget, TransformSpace,
@@ -24,8 +27,8 @@ impl App {
         numeric_input_mode: &mut NumericInputMode,
         transform_space: &mut TransformSpace,
         has_project: bool,
-        show_outliner: &mut bool,
-        show_properties: &mut bool,
+        workspace: &mut egui_dock::DockState<EditorTab>,
+        next_editor_tab_id: &mut u64,
     ) {
         egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
@@ -226,25 +229,47 @@ impl App {
                     }
                 });
                 ui.menu_button("Window", |ui| {
-                    ui.heading("Right-side panels");
+                    ui.heading("Editors");
                     ui.separator();
-                    ui.checkbox(show_outliner, "Outliner");
-                    ui.checkbox(show_properties, "Properties");
+                    for kind in [
+                        EditorKind::Viewport,
+                        EditorKind::Outliner,
+                        EditorKind::Properties,
+                    ] {
+                        let mut open = has_editor(workspace, kind);
+                        if ui.checkbox(&mut open, kind.title()).changed() {
+                            if open {
+                                add_editor(workspace, next_editor_tab_id, kind);
+                            } else {
+                                remove_editor(workspace, kind);
+                            }
+                        }
+                    }
                     ui.separator();
-                    if ui.button("Show All Panels").clicked() {
-                        *show_outliner = true;
-                        *show_properties = true;
+                    if ui.button("Show All Editors").clicked() {
+                        for kind in [
+                            EditorKind::Viewport,
+                            EditorKind::Outliner,
+                            EditorKind::Properties,
+                        ] {
+                            add_editor(workspace, next_editor_tab_id, kind);
+                        }
                         ui.close();
                     }
-                    if ui.button("Hide All Panels").clicked() {
-                        *show_outliner = false;
-                        *show_properties = false;
+                    if ui.button("Hide All Editors").clicked() {
+                        for kind in [
+                            EditorKind::Viewport,
+                            EditorKind::Outliner,
+                            EditorKind::Properties,
+                        ] {
+                            remove_editor(workspace, kind);
+                        }
                         ui.close();
                     }
                     ui.separator();
                     if ui.button("Reset Workspace").clicked() {
-                        *show_outliner = true;
-                        *show_properties = true;
+                        *workspace = default_workspace();
+                        *next_editor_tab_id = 4;
                         ui.close();
                     }
                 });

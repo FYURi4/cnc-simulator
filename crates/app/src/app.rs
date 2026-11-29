@@ -12,6 +12,9 @@ mod camera;
 mod events;
 mod history;
 mod render;
+mod workspace;
+
+use workspace::{default_workspace, EditorTab};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PendingOperation { NewProject, OpenProject, CloseProject, Exit }
@@ -29,6 +32,7 @@ pub struct App {
     pub drag: Option<DragState>,
     pub drag_moved: bool,
     pub viewport_size: Vec2,
+    pub viewport_origin: Vec2,
     pub grid_entity: Option<Entity>,
     pub cursor_entity: Option<Entity>,
     pub transform_mode: TransformMode,
@@ -62,8 +66,8 @@ pub struct App {
     pub saved_signature: Option<String>,
     pub pending_operation: Option<PendingOperation>,
     pub should_exit: bool,
-    pub show_outliner: bool,
-    pub show_properties: bool,
+    pub workspace: egui_dock::DockState<EditorTab>,
+    pub next_editor_tab_id: u64,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -117,6 +121,7 @@ impl App {
             drag: None,
             drag_moved: false,
             viewport_size: Vec2::new(1280.0, 720.0),
+            viewport_origin: Vec2::ZERO,
             grid_entity: None,
             cursor_entity: None,
             transform_mode: TransformMode::Translate,
@@ -161,8 +166,8 @@ impl App {
             saved_signature: None,
             pending_operation: None,
             should_exit: false,
-            show_outliner: true,
-            show_properties: true,
+            workspace: default_workspace(),
+            next_editor_tab_id: 4,
         }
     }
 }

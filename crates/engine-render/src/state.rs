@@ -433,10 +433,13 @@ impl State {
 
     pub fn render_with_ui<F>(&mut self, mut ui_fn: F) -> Result<()>
     where
-        F: FnMut(&egui::Context),
+        F: FnMut(&egui::Context) -> Option<egui::Rect>,
     {
         let raw_input = self.egui_state.take_egui_input(&self.window);
-        let full_output = self.egui_ctx.run(raw_input, &mut ui_fn);
+        let mut viewport_rect = None;
+        let full_output = self.egui_ctx.run(raw_input, |ctx| {
+            viewport_rect = ui_fn(ctx);
+        });
 
         let paint_jobs = self
             .egui_ctx
@@ -445,6 +448,26 @@ impl State {
             size_in_pixels: [self.config.width, self.config.height],
             pixels_per_point: full_output.pixels_per_point,
         };
+
+        let viewport_pixels = viewport_rect.and_then(|rect| {
+            let scale = full_output.pixels_per_point;
+            let min = rect.min * scale;
+            let max = rect.max * scale;
+            let x = min.x.floor().max(0.0) as u32;
+            let y = min.y.floor().max(0.0) as u32;
+            let right = max.x.ceil().min(self.config.width as f32) as u32;
+            let bottom = max.y.ceil().min(self.config.height as f32) as u32;
+            let width = right.saturating_sub(x);
+            let height = bottom.saturating_sub(y);
+            (width > 0 && height > 0).then_some((x, y, width, height))
+        });
+        if let Some((_, _, width, height)) = viewport_pixels {
+            let aspect = width as f32 / height as f32;
+            if (self.camera.aspect - aspect).abs() > 0.0001 {
+                self.camera.aspect = aspect;
+                self.update_camera();
+            }
+        }
 
         for (id, image_delta) in &full_output.textures_delta.set {
             self.egui_renderer
@@ -498,13 +521,17 @@ impl State {
                 timestamp_writes: None,
                 occlusion_query_set: None,
             });
-            rp.set_bind_group(0, &self.camera_bind_group, &[]);
-            rp.set_pipeline(&self.solid_pipeline);
+            if let Some((x, y, width, height)) = viewport_pixels {
+                rp.set_viewport(x as f32, y as f32, width as f32, height as f32, 0.0, 1.0);
+                rp.set_scissor_rect(x, y, width, height);
+                rp.set_bind_group(0, &self.camera_bind_group, &[]);
+                rp.set_pipeline(&self.solid_pipeline);
             for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Solid) {
                 rp.set_bind_group(1, &obj.bind_group, &[]);
                 rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
                 rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
                 rp.draw_indexed(0..obj.mesh.index_count, 0, 0..1);
+            }
             }
         }
 
@@ -531,13 +558,17 @@ impl State {
                 timestamp_writes: None,
                 occlusion_query_set: None,
             });
-            rp.set_bind_group(0, &self.camera_bind_group, &[]);
-            rp.set_pipeline(&self.grid_pipeline);
+            if let Some((x, y, width, height)) = viewport_pixels {
+                rp.set_viewport(x as f32, y as f32, width as f32, height as f32, 0.0, 1.0);
+                rp.set_scissor_rect(x, y, width, height);
+                rp.set_bind_group(0, &self.camera_bind_group, &[]);
+                rp.set_pipeline(&self.grid_pipeline);
             for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Grid) {
                 rp.set_bind_group(1, &obj.bind_group, &[]);
                 rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
                 rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
                 rp.draw_indexed(0..obj.mesh.index_count, 0, 0..1);
+            }
             }
         }
 
@@ -564,13 +595,17 @@ impl State {
                 timestamp_writes: None,
                 occlusion_query_set: None,
             });
-            rp.set_pipeline(&self.solid_pipeline);
-            rp.set_bind_group(0, &self.camera_bind_group, &[]);
+            if let Some((x, y, width, height)) = viewport_pixels {
+                rp.set_viewport(x as f32, y as f32, width as f32, height as f32, 0.0, 1.0);
+                rp.set_scissor_rect(x, y, width, height);
+                rp.set_pipeline(&self.solid_pipeline);
+                rp.set_bind_group(0, &self.camera_bind_group, &[]);
             for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Gizmo) {
                 rp.set_bind_group(1, &obj.bind_group, &[]);
                 rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
                 rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
                 rp.draw_indexed(0..obj.mesh.index_count, 0, 0..1);
+            }
             }
         }
 
