@@ -104,13 +104,21 @@ impl ApplicationHandler for App {
         // is already expressed in the same logical-point coordinate space as
         // the DockArea rectangles, including DPI and egui zoom adjustments.
         let resp = self.state.as_mut().unwrap().handle_egui_event(&event);
-        let pointer_pos = self
-            .state
-            .as_ref()
-            .and_then(|state| state.egui_ctx.input(|input| input.pointer.latest_pos()));
-        let cursor_local_position = pointer_pos.map(|pos| {
-            Vec2::new(pos.x, pos.y) - self.viewport_origin
-        });
+        // Use the native cursor event for movement. egui's pointer state can
+        // be captured by dock widgets and is not a reliable source for camera
+        // navigation while a mouse button is held.
+        let cursor_local_position = match &event {
+            WindowEvent::CursorMoved { position, .. } => {
+                let scale = self.window.as_ref().unwrap().scale_factor();
+                let logical = position.to_logical::<f64>(scale);
+                Some(Vec2::new(logical.x as f32, logical.y as f32) - self.viewport_origin)
+            }
+            _ => self
+                .state
+                .as_ref()
+                .and_then(|state| state.egui_ctx.input(|input| input.pointer.latest_pos()))
+                .map(|pos| Vec2::new(pos.x, pos.y) - self.viewport_origin),
+        };
         let pointer_in_viewport = cursor_local_position.is_some_and(|local| {
             local.x >= 0.0
                 && local.y >= 0.0
