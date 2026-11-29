@@ -64,7 +64,8 @@ pub fn show_node(
                 };
                 ui.add_sized(
                     [ui.available_width(), 22.0],
-                    egui::Button::selectable(is_selected, label),
+                    egui::Button::selectable(is_selected, label)
+                        .sense(egui::Sense::click_and_drag()),
                 )
             }
         })
@@ -107,7 +108,10 @@ pub fn show_node(
     row_response.dnd_set_drag_payload(entity);
     if let Some(dragged) = row_response.dnd_release_payload::<Entity>() {
         let child = *dragged;
-        if child != entity && scene.get_name(child) != Some("Grid") && scene.get_name(child) != Some("3D Cursor") {
+        if child != entity
+            && scene.get_name(child) != Some("Grid")
+            && scene.get_name(child) != Some("3D Cursor")
+        {
             if scene.get_name(entity) == Some("Grid") {
                 *new_root = Some(child);
             } else if is_folder {
