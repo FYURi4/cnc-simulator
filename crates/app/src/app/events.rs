@@ -80,10 +80,14 @@ impl ApplicationHandler for App {
 
         // egui_dock owns the tab layout, but the 3D viewport must still receive
         // pointer input. Coordinates are physical pixels relative to the viewport.
-        let pointer_in_viewport = match &event {
-            WindowEvent::CursorMoved { position, .. } => {
-                let local = Vec2::new(position.x as f32, position.y as f32)
-                    - self.viewport_origin;
+        let cursor_local_position = match &event {
+            WindowEvent::CursorMoved { position, .. } => Some(
+                Vec2::new(position.x as f32, position.y as f32) - self.viewport_origin,
+            ),
+            _ => None,
+        };
+        let pointer_in_viewport = match cursor_local_position {
+            Some(local) => {
                 local.x >= 0.0
                     && local.y >= 0.0
                     && local.x < self.viewport_size.x
@@ -97,6 +101,15 @@ impl ApplicationHandler for App {
             }
             _ => false,
         };
+        // Keep the last pointer location current even when egui consumes movement
+        // over another editor. Otherwise wheel events outside the viewport can use
+        // a stale in-viewport position.
+        if !pointer_in_viewport {
+            if let Some(local) = cursor_local_position {
+                self.input.cursor_pos = local;
+            }
+        }
+
         let is_viewport_pointer_event = pointer_in_viewport
             && matches!(
                 &event,
