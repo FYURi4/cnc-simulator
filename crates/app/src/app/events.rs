@@ -86,9 +86,10 @@ impl ApplicationHandler for App {
             .state
             .as_ref()
             .and_then(|state| state.egui_ctx.input(|input| input.pointer.hover_pos()));
-        let cursor_local_position = pointer_pos.map(|pos| pos - self.viewport_origin);
-        let pointer_in_viewport = pointer_pos.is_some_and(|pos| {
-            let local = pos - self.viewport_origin;
+        let cursor_local_position = pointer_pos.map(|pos| {
+            Vec2::new(pos.x, pos.y) - self.viewport_origin
+        });
+        let pointer_in_viewport = cursor_local_position.is_some_and(|local| {
             local.x >= 0.0
                 && local.y >= 0.0
                 && local.x < self.viewport_size.x
