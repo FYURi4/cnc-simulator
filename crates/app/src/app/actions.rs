@@ -162,7 +162,6 @@ impl App {
             UiAction::CancelPending => { self.pending_operation = None; return; }
             _ => {}
         }
-        let Some(state) = self.state.as_mut() else { return; };
         let Some(state) = self.state.as_mut() else {
             return;
         };
