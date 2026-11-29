@@ -107,7 +107,7 @@ impl ApplicationHandler for App {
         let pointer_pos = self
             .state
             .as_ref()
-            .and_then(|state| state.egui_ctx.input(|input| input.pointer.hover_pos()));
+            .and_then(|state| state.egui_ctx.input(|input| input.pointer.latest_pos()));
         let cursor_local_position = pointer_pos.map(|pos| {
             Vec2::new(pos.x, pos.y) - self.viewport_origin
         });
