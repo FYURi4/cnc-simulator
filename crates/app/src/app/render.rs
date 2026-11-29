@@ -1,6 +1,6 @@
 use crate::app::App;
 use bevy_ecs::prelude::*;
-use engine_core::Scene;
+use engine_core::{Parent, Scene};
 use engine_render::mesh::Vertex;
 use glam::Vec3;
 mod dialogs;
@@ -13,6 +13,46 @@ mod top_bar;
 use crate::editor::*;
 use crate::io::capture_snapshot;
 use crate::types::*;
+use crate::ui::TreeDrop;
+
+
+fn apply_tree_drop(scene: &mut Scene, drop: TreeDrop, grid: Option<Entity>) -> bool {
+    match drop {
+        TreeDrop::Into { child, parent } => {
+            if Some(child) == grid || scene.get_name(child) == Some("3D Cursor")
+                || (Some(parent) != grid && scene.world.get::<Folder>(parent).is_none()) {
+                return false;
+            }
+            scene.reparent_preserve_world(child, parent)
+        }
+        TreeDrop::Before { child, target } | TreeDrop::After { child, target } => {
+            if Some(child) == grid || child == target || scene.get_name(child) == Some("3D Cursor") {
+                return false;
+            }
+            let Some(parent) = scene.world.get::<Parent>(target).map(|p| p.0) else {
+                return false;
+            };
+            let current_parent = scene.world.get::<Parent>(child).map(|p| p.0);
+            if current_parent != Some(parent) && !scene.reparent_preserve_world(child, parent) {
+                return false;
+            }
+            let Some(mut siblings) = scene.world.get_mut::<engine_core::Children>(parent) else {
+                return false;
+            };
+            siblings.0.retain(|entity| *entity != child);
+            let Some(target_index) = siblings.0.iter().position(|entity| *entity == target) else {
+                return false;
+            };
+            let insert_index = match drop {
+                TreeDrop::Before { .. } => target_index,
+                TreeDrop::After { .. } => target_index + 1,
+                TreeDrop::Into { .. } => unreachable!(),
+            };
+            siblings.0.insert(insert_index, child);
+            true
+        }
+    }
+}
 
 impl App {
     pub(super) fn render_frame(&mut self) -> bool {
@@ -23,9 +63,8 @@ impl App {
         let selected = self.selected;
         let mut editing = self.editing_entity;
         let mut editing_name = self.editing_name.clone();
-        let mut new_root = None;
         let mut new_selection = None;
-        let mut new_parent = None;
+        let mut new_drop: Option<TreeDrop> = None;
         let mode = self.transform_mode;
         let edit_m = self.edit_mode;
         let sel_m = self.select_mode;
@@ -125,8 +164,7 @@ impl App {
                         &mut editing,
                         &mut editing_name,
                         &mut new_selection,
-                        &mut new_parent,
-                        &mut new_root,
+                        &mut new_drop,
                         &mut ui_action,
                     );
 
@@ -203,25 +241,8 @@ impl App {
         self.editing_entity = editing;
         self.editing_name = editing_name;
 
-        if let Some(child) = new_root {
-            let protected_child = Some(child) == self.grid_entity || Some(child) == self.cursor_entity;
-            if !protected_child {
-                if let Some(grid) = self.grid_entity {
-                    if child != grid && self.scene.reparent_preserve_world(child, grid) {
-                        self.history.record(capture_snapshot(&mut self.scene));
-                    }
-                }
-            }
-        }
-
-        if let Some((child, parent)) = new_parent {
-            let protected_child =
-                Some(child) == self.grid_entity || Some(child) == self.cursor_entity;
-            let protected_parent = Some(parent) == self.cursor_entity;
-            if !protected_child
-                && !protected_parent
-                && self.scene.reparent_preserve_world(child, parent)
-            {
+        if let Some(drop) = new_drop {
+            if apply_tree_drop(&mut self.scene, drop, self.grid_entity) {
                 self.history.record(capture_snapshot(&mut self.scene));
             }
         }
