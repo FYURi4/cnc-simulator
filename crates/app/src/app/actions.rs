@@ -45,6 +45,9 @@ impl App {
     }
 
     pub(super) fn project_is_dirty(&mut self) -> bool {
+        if self.current_project_path.is_none() {
+            return true;
+        }
         let current = self.project_signature();
         self.saved_signature.as_ref().map_or(true, |saved| *saved != current)
     }
