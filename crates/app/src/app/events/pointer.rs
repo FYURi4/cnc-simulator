@@ -6,24 +6,12 @@ use crate::types::*;
 use engine_core::{Parent, Transform};
 use glam::{Mat4, Vec2, Vec3};
 use winit::{
-    dpi::PhysicalPosition,
     event::{ElementState, MouseButton},
     keyboard::KeyCode,
 };
 
 impl App {
-    pub(super) fn handle_cursor_moved(&mut self, position: PhysicalPosition<f64>) {
-        let pixels_per_point = self
-            .window
-            .as_ref()
-            .map(|window| window.scale_factor() as f32)
-            .unwrap_or(1.0)
-            .max(0.1);
-        let cursor_points = Vec2::new(
-            position.x as f32 / pixels_per_point,
-            position.y as f32 / pixels_per_point,
-        );
-        let new_pos = cursor_points - self.viewport_origin;
+    pub(super) fn handle_cursor_moved(&mut self, new_pos: Vec2) {
         let delta = new_pos - self.input.cursor_pos;
         self.input.cursor_pos = new_pos;
 
