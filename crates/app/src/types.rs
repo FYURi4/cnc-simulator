@@ -216,6 +216,13 @@ pub struct TransformOperation {
 
 pub enum UiAction {
     None,
+    NewProject,
+    OpenProject,
+    CloseProject,
+    Exit,
+    ConfirmSavePending,
+    ConfirmDiscardPending,
+    CancelPending,
     Save,
     SaveAs,
     Load,

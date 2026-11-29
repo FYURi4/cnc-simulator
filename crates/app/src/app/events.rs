@@ -41,6 +41,7 @@ impl ApplicationHandler for App {
 
             let snap = capture_snapshot(&mut self.scene);
             self.history.record(snap);
+            self.saved_signature = Some(self.project_signature());
         }
     }
 
@@ -50,13 +51,14 @@ impl ApplicationHandler for App {
         }
 
         let is_tab = matches!(&event, WindowEvent::KeyboardInput { event, .. } if event.physical_key == PhysicalKey::Code(KeyCode::Tab));
+        let is_save_shortcut = matches!(&event, WindowEvent::KeyboardInput { event, .. } if event.state == winit::event::ElementState::Pressed && event.physical_key == PhysicalKey::Code(KeyCode::KeyS) && (self.input.keys.contains(&KeyCode::ControlLeft) || self.input.keys.contains(&KeyCode::ControlRight)));
         let resp = self.state.as_mut().unwrap().handle_egui_event(&event);
-        if resp.consumed && !matches!(event, WindowEvent::RedrawRequested) && !is_tab {
+        if resp.consumed && !matches!(event, WindowEvent::RedrawRequested) && !is_tab && !is_save_shortcut {
             return;
         }
 
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => self.request_operation(crate::app::PendingOperation::Exit),
             WindowEvent::Resized(size) => {
                 self.viewport_size = Vec2::new(size.width as f32, size.height as f32);
                 let state = self.state.as_mut().unwrap();
@@ -86,9 +88,8 @@ impl ApplicationHandler for App {
         }
     }
 
-    fn about_to_wait(&mut self, _el: &ActiveEventLoop) {
-        if let Some(window) = &self.window {
-            window.request_redraw();
-        }
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if self.should_exit { event_loop.exit(); return; }
+        if let Some(window) = &self.window { window.request_redraw(); }
     }
 }

@@ -20,6 +20,7 @@ impl App {
         show_color_picker: &mut bool,
         color_picker_hex: &mut String,
         grid_color: &mut [f32; 4],
+        pending_operation: bool,
     ) {
         if let (Some(start), Some(end)) = (drag_start, drag_end) {
             let rect =
@@ -101,6 +102,20 @@ impl App {
                             *show_open = false;
                         }
                         if ui.button("Cancel").clicked() { *show_open = false; }
+                    });
+                });
+        }
+
+        if pending_operation {
+            egui::Window::new("Unsaved changes")
+                .collapsible(false).resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+                .show(ctx, |ui| {
+                    ui.label("You have unsaved changes. Do you want to save the project?");
+                    ui.horizontal(|ui| {
+                        if ui.button("Save").clicked() { *ui_action = UiAction::ConfirmSavePending; }
+                        if ui.button("Don't Save").clicked() { *ui_action = UiAction::ConfirmDiscardPending; }
+                        if ui.button("Cancel").clicked() { *ui_action = UiAction::CancelPending; }
                     });
                 });
         }

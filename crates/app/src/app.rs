@@ -13,6 +13,9 @@ mod events;
 mod history;
 mod render;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PendingOperation { NewProject, OpenProject, CloseProject, Exit }
+
 pub struct App {
     pub state: Option<State>,
     pub window: Option<Arc<Window>>,
@@ -56,6 +59,9 @@ pub struct App {
     pub show_save_as: bool,
     pub show_open: bool,
     pub current_project_path: Option<String>,
+    pub saved_signature: Option<String>,
+    pub pending_operation: Option<PendingOperation>,
+    pub should_exit: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -150,6 +156,9 @@ impl App {
             show_save_as: false,
             show_open: false,
             current_project_path: None,
+            saved_signature: None,
+            pending_operation: None,
+            should_exit: false,
         }
     }
 }

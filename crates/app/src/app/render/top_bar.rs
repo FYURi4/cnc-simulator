@@ -23,26 +23,19 @@ impl App {
         selected: Option<bevy_ecs::prelude::Entity>,
         numeric_input_mode: &mut NumericInputMode,
         transform_space: &mut TransformSpace,
+        has_project: bool,
     ) {
         egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
                 ui.menu_button("File", |ui| {
-                    if ui.button("💾 Save").clicked() {
-                        *ui_action = UiAction::Save;
-                        ui.close();
-                    }
-                    if ui.button("💾 Save As...").clicked() {
-                        *show_save_as = true;
-                        ui.close();
-                    }
-                    if ui.button("📂 Open Project...").clicked() {
-                        *show_open = true;
-                        ui.close();
-                    }
-                    if ui.button("⚙ Load G-code").clicked() {
-                        *ui_action = UiAction::LoadGcode;
-                        ui.close();
-                    }
+                    if ui.button("New Project").clicked() { *ui_action = UiAction::NewProject; ui.close(); }
+                    if ui.add_enabled(has_project, egui::Button::new("💾 Save")).clicked() { *ui_action = UiAction::Save; ui.close(); }
+                    if ui.button("💾 Save As...").clicked() { *ui_action = UiAction::SaveAs; ui.close(); }
+                    if ui.button("📂 Open Project...").clicked() { *ui_action = UiAction::OpenProject; ui.close(); }
+                    if ui.button("⚙ Load G-code...").clicked() { *ui_action = UiAction::LoadGcode; ui.close(); }
+                    ui.separator();
+                    if ui.button("Close Project").clicked() { *ui_action = UiAction::CloseProject; ui.close(); }
+                    if ui.button("Close").clicked() { *ui_action = UiAction::Exit; ui.close(); }
                 });
                 ui.menu_button("Add", |ui| {
                     if ui.button("Cube").clicked() {

@@ -140,6 +140,7 @@ impl App {
                 selected,
                 &mut numeric_input_mode,
                 &mut transform_space,
+                self.current_project_path.is_some(),
             );
 
             Self::draw_tools_panel(
@@ -197,6 +198,7 @@ impl App {
                 show_color_picker,
                 color_picker_hex,
                 &mut grid_settings.color,
+                self.pending_operation.is_some(),
             );
         });
 
@@ -303,6 +305,12 @@ impl App {
             }
         }
 
+        let dirty = self.project_is_dirty();
+        let title = if let Some(path) = &self.current_project_path {
+            let name = std::path::Path::new(path).file_stem().and_then(|s| s.to_str()).unwrap_or("Untitled");
+            format!("CNC SIMULATOR — [{}]{}", name, if dirty { " *" } else { "" })
+        } else { "CNC SIMULATOR — [PROJECT NOT SAVED]".to_owned() };
+        if let Some(window) = &self.window { window.set_title(&title); }
         self.apply_ui_action(ui_action);
 
         if self.pending_undo {

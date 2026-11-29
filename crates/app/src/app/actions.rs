@@ -39,12 +39,137 @@ fn selected_container(
 }
 
 impl App {
+    pub(super) fn project_signature(&mut self) -> String {
+        let snapshot = capture_snapshot(&mut self.scene);
+        serde_json::to_string(&(snapshot, &self.grid_settings)).unwrap_or_default()
+    }
+
+    pub(super) fn project_is_dirty(&mut self) -> bool {
+        let current = self.project_signature();
+        self.saved_signature.as_ref().map_or(true, |saved| *saved != current)
+    }
+
+    pub(super) fn request_operation(&mut self, operation: crate::app::PendingOperation) {
+        if self.project_is_dirty() {
+            self.pending_operation = Some(operation);
+        } else {
+            self.finish_operation(operation);
+        }
+    }
+
+    fn save_current_project(&mut self) -> bool {
+        if let Some(path) = self.current_project_path.clone() {
+            match save_project(&mut self.scene, &path, &self.grid_settings) {
+                Ok(()) => { self.saved_signature = Some(self.project_signature()); true }
+                Err(error) => { eprintln!("Failed to save project: {error}"); false }
+            }
+        } else {
+            self.save_project_as()
+        }
+    }
+
+    fn save_project_as(&mut self) -> bool {
+        let mut dialog = rfd::FileDialog::new()
+            .add_filter("CNC Simulator Project", &["cncproj"])
+            .set_file_name("Untitled.cncproj");
+        if let Some(documents) = std::env::var_os("USERPROFILE").map(std::path::PathBuf::from).map(|p| p.join("Documents")) {
+            if documents.exists() { dialog = dialog.set_directory(documents); }
+        }
+        let Some(path) = dialog.save_file() else { return false; };
+        let path = if path.extension().and_then(|e| e.to_str()) == Some("cncproj") { path } else { path.with_extension("cncproj") };
+        let path_string = path.to_string_lossy().to_string();
+        match save_project(&mut self.scene, &path_string, &self.grid_settings) {
+            Ok(()) => { self.current_project_path = Some(path_string); self.saved_signature = Some(self.project_signature()); true }
+            Err(error) => { eprintln!("Failed to save project: {error}"); false }
+        }
+    }
+
+    fn open_project_dialog(&mut self) {
+        let Some(path) = rfd::FileDialog::new().add_filter("CNC Simulator Project", &["cncproj"]).pick_file() else { return; };
+        let path_string = path.to_string_lossy().to_string();
+        let Some(state) = self.state.as_mut() else { return; };
+        match load_project(&mut self.scene, &mut self.render_map, state, &path_string, &mut self.grid_settings) {
+            Ok((grid, cursor)) => {
+                self.current_project_path = Some(path_string);
+                self.grid_entity = Some(grid); self.cursor_entity = Some(cursor);
+                self.selected = None; self.drag = None; self.editing_entity = None;
+                self.edit_mode = EditMode::Object; self.selected_elements.clear(); self.edit_handles.clear();
+                self.transform_operation = None; self.history = History::new();
+                self.history.record(capture_snapshot(&mut self.scene));
+                self.saved_signature = Some(self.project_signature());
+            }
+            Err(error) => eprintln!("Failed to open project: {error}"),
+        }
+    }
+
+    fn load_gcode_dialog(&mut self) {
+        let Some(path) = rfd::FileDialog::new().add_filter("G-code", &["nc", "gcode", "tap", "ngc", "txt"]).pick_file() else { return; };
+        match std::fs::read_to_string(&path) {
+            Ok(source) => {
+                let program = engine_core::gcode::GCodeProgram::parse(&source);
+                println!("G-code loaded: {} segments, {} errors", program.segments.len(), program.errors.len());
+                for error in program.errors.iter().take(5) { println!("  {}", error); }
+                self.gcode = program;
+            }
+            Err(error) => eprintln!("Failed to read {}: {}", path.display(), error),
+        }
+    }
+
+    fn reset_to_new_project(&mut self) {
+        if let Some(state) = self.state.as_mut() {
+            for (_, index) in &self.render_map {
+                state.set_object_transform(*index, glam::Mat4::from_scale(glam::Vec3::ZERO));
+            }
+            self.render_map.clear();
+            despawn_all(&mut self.scene);
+            let (grid, cursor) = build_default_scene(state, &mut self.scene, &mut self.render_map);
+            self.grid_entity = Some(grid); self.cursor_entity = Some(cursor);
+        }
+        self.current_project_path = None; self.selected = None; self.selected_elements.clear();
+        self.edit_handles.clear(); self.edit_mode = EditMode::Object; self.transform_operation = None;
+        self.drag = None; self.editing_entity = None; self.history = History::new();
+        self.history.record(capture_snapshot(&mut self.scene));
+        self.saved_signature = Some(self.project_signature());
+    }
+
+    fn finish_operation(&mut self, operation: crate::app::PendingOperation) {
+        match operation {
+            crate::app::PendingOperation::NewProject | crate::app::PendingOperation::CloseProject => self.reset_to_new_project(),
+            crate::app::PendingOperation::OpenProject => self.open_project_dialog(),
+            crate::app::PendingOperation::Exit => self.should_exit = true,
+        }
+    }
+
     pub(super) fn apply_ui_action(&mut self, action: UiAction) {
+        match action {
+            UiAction::Save => { self.save_current_project(); return; }
+            UiAction::SaveAs => { self.save_project_as(); return; }
+            UiAction::Load | UiAction::OpenProject => { self.request_operation(crate::app::PendingOperation::OpenProject); return; }
+            UiAction::LoadGcode => { self.load_gcode_dialog(); return; }
+            UiAction::NewProject => { self.request_operation(crate::app::PendingOperation::NewProject); return; }
+            UiAction::CloseProject => { self.request_operation(crate::app::PendingOperation::CloseProject); return; }
+            UiAction::Exit => { self.request_operation(crate::app::PendingOperation::Exit); return; }
+            UiAction::ConfirmSavePending => {
+                if self.save_current_project() {
+                    if let Some(operation) = self.pending_operation.take() { self.finish_operation(operation); }
+                }
+                return;
+            }
+            UiAction::ConfirmDiscardPending => {
+                if let Some(operation) = self.pending_operation.take() { self.finish_operation(operation); }
+                return;
+            }
+            UiAction::CancelPending => { self.pending_operation = None; return; }
+            _ => {}
+        }
+        let Some(state) = self.state.as_mut() else { return; };
         let Some(state) = self.state.as_mut() else {
             return;
         };
         match action {
             UiAction::None => {}
+            UiAction::NewProject | UiAction::OpenProject | UiAction::CloseProject | UiAction::Exit
+            | UiAction::ConfirmSavePending | UiAction::ConfirmDiscardPending | UiAction::CancelPending => {}
             UiAction::Save => {
                 let path = self.current_project_path.as_deref().unwrap_or(&self.save_as_path).to_owned();
                 match save_project(&mut self.scene, &path, &self.grid_settings) {
