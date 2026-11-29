@@ -22,6 +22,7 @@ pub enum PendingOperation { NewProject, OpenProject, CloseProject, Exit }
 pub struct App {
     pub state: Option<State>,
     pub window: Option<Arc<Window>>,
+    pub window_focused: bool,
     pub input: InputState,
     pub scene: Scene,
     pub render_map: Vec<(Entity, usize)>,
@@ -111,6 +112,7 @@ impl App {
         Self {
             state: None,
             window: None,
+            window_focused: false,
             input: InputState::new(),
             scene: Scene::new(),
             render_map: Vec::new(),
