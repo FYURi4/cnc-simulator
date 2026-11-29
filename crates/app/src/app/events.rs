@@ -78,42 +78,30 @@ impl ApplicationHandler for App {
                     && !self.state.as_ref().is_some_and(|state| state.egui_ctx.wants_keyboard_input())
         );
 
-        // egui stores dock rectangles in logical points, while winit reports
-        // cursor positions in physical pixels. Normalize once at the event boundary.
-        let pixels_per_point = self
-            .window
+        // Let egui-winit process the native event first. Its pointer position
+        // is already expressed in the same logical-point coordinate space as
+        // the DockArea rectangles, including DPI and egui zoom adjustments.
+        let resp = self.state.as_mut().unwrap().handle_egui_event(&event);
+        let pointer_pos = self
+            .state
             .as_ref()
-            .map(|window| window.scale_factor() as f32)
-            .unwrap_or(1.0)
-            .max(0.1);
-        let cursor_local_position = match &event {
-            WindowEvent::CursorMoved { position, .. } => {
-                let cursor_points = Vec2::new(
-                    position.x as f32 / pixels_per_point,
-                    position.y as f32 / pixels_per_point,
-                );
-                Some(cursor_points - self.viewport_origin)
-            }
-            _ => None,
-        };
-        let pointer_in_viewport = if let Some(local) = cursor_local_position {
+            .and_then(|state| state.egui_ctx.input(|input| input.pointer.hover_pos()));
+        let cursor_local_position = pointer_pos.map(|pos| pos - self.viewport_origin);
+        let pointer_in_viewport = pointer_pos.is_some_and(|pos| {
+            let local = pos - self.viewport_origin;
             local.x >= 0.0
                 && local.y >= 0.0
                 && local.x < self.viewport_size.x
                 && local.y < self.viewport_size.y
-        } else {
-            matches!(
-                &event,
-                WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. }
-            ) && self.input.cursor_pos.x >= 0.0
-                && self.input.cursor_pos.y >= 0.0
-                && self.input.cursor_pos.x < self.viewport_size.x
-                && self.input.cursor_pos.y < self.viewport_size.y
-        };
-        // Keep the last pointer location current even when egui consumes movement
-        // over another editor. Otherwise wheel events outside the viewport can use
-        // a stale in-viewport position.
-        if !pointer_in_viewport {
+        });
+        let pointer_capture = self.input.lmb_down || self.input.mmb_down || self.input.rmb_down;
+
+        // Keep the last cursor position fresh outside the viewport too, so a
+        // later wheel event cannot reuse a stale in-viewport coordinate.
+        if matches!(event, WindowEvent::CursorMoved { .. })
+            && !pointer_in_viewport
+            && !pointer_capture
+        {
             if let Some(local) = cursor_local_position {
                 self.input.cursor_pos = local;
             }
@@ -126,19 +114,16 @@ impl ApplicationHandler for App {
                     | WindowEvent::MouseInput { .. }
                     | WindowEvent::MouseWheel { .. }
             );
-
-        let resp = self.state.as_mut().unwrap().handle_egui_event(&event);
         if resp.consumed
             && !matches!(event, WindowEvent::RedrawRequested)
             && !is_tab
             && !is_save_shortcut
             && !is_editor_shortcut
             && !is_viewport_pointer_event
-            && !(self.input.lmb_down || self.input.mmb_down || self.input.rmb_down)
+            && !pointer_capture
         {
             return;
         }
-
         match event {
             WindowEvent::CloseRequested => self.request_operation(crate::app::PendingOperation::Exit),
             WindowEvent::Resized(size) => {
@@ -147,13 +132,21 @@ impl ApplicationHandler for App {
                 state.resize(size);
                 state.update_camera();
             }
-            WindowEvent::CursorMoved { position, .. } => self.handle_cursor_moved(position),
+            WindowEvent::CursorMoved { .. } => {
+                if let Some(local) = cursor_local_position {
+                    self.handle_cursor_moved(local);
+                }
+            },
             WindowEvent::KeyboardInput { ref event, .. } => self.handle_keyboard_input(event),
             WindowEvent::MouseInput {
                 state: btn_state,
                 button,
                 ..
-            } => self.handle_mouse_input(btn_state, button),
+            } => {
+                if pointer_in_viewport || pointer_capture {
+                    self.handle_mouse_input(btn_state, button);
+                }
+            },
             WindowEvent::MouseWheel { delta, .. } => {
                 if !pointer_in_viewport {
                     return;
