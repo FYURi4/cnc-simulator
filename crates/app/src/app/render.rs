@@ -3,7 +3,7 @@ use crate::app::App;
 use bevy_ecs::prelude::*;
 use engine_core::{Parent, Scene};
 use engine_render::mesh::Vertex;
-use glam::{Vec2, Vec3};
+use glam::Vec3;
 mod dialogs;
 mod dock;
 mod numeric_overlay;
@@ -220,14 +220,13 @@ impl App {
         self.workspace = workspace;
         self.next_editor_tab_id = next_editor_tab_id;
         if let Some(rect) = viewport_rect {
-            // egui layout coordinates and the editor pointer coordinates are both
-            // kept in logical points. Convert winit's physical cursor positions
-            // at the event boundary instead of scaling the dock rectangle here.
+            // Keep viewport bounds in egui logical points. Pointer positions
+            // are converted from physical pixels in the winit event handlers.
             self.viewport_origin = rect.min;
             self.viewport_size = rect.size();
         } else {
-            self.viewport_origin = Vec2::ZERO;
-            self.viewport_size = Vec2::ZERO;
+            self.viewport_origin = glam::Vec2::ZERO;
+            self.viewport_size = glam::Vec2::ZERO;
         }
 
         let gs = &mut self.grid_settings;
