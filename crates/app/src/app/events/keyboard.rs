@@ -77,7 +77,9 @@ impl App {
                                 self.cancel_transform();
                             }
 
-                            KeyCode::KeyS if ctrl => { self.apply_ui_action(UiAction::Save); }
+                            KeyCode::KeyS if ctrl => {
+                                self.apply_ui_action(UiAction::Save);
+                            }
                             KeyCode::KeyG => {
                                 self.begin_transform(TransformMode::Translate);
                             }

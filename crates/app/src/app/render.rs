@@ -307,10 +307,21 @@ impl App {
 
         let dirty = self.project_is_dirty();
         let title = if let Some(path) = &self.current_project_path {
-            let name = std::path::Path::new(path).file_stem().and_then(|s| s.to_str()).unwrap_or("Untitled");
-            format!("CNC SIMULATOR — [{}]{}", name, if dirty { " *" } else { "" })
-        } else { "CNC SIMULATOR — [PROJECT NOT SAVED]".to_owned() };
-        if let Some(window) = &self.window { window.set_title(&title); }
+            let name = std::path::Path::new(path)
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or("Untitled");
+            format!(
+                "CNC SIMULATOR — [{}]{}",
+                name,
+                if dirty { " *" } else { "" }
+            )
+        } else {
+            "CNC SIMULATOR — [PROJECT NOT SAVED]".to_owned()
+        };
+        if let Some(window) = &self.window {
+            window.set_title(&title);
+        }
         self.apply_ui_action(ui_action);
 
         if self.pending_undo {

@@ -28,14 +28,38 @@ impl App {
         egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
                 ui.menu_button("File", |ui| {
-                    if ui.button("New Project").clicked() { *ui_action = UiAction::NewProject; ui.close(); }
-                    if ui.add_enabled(has_project, egui::Button::new("💾 Save")).clicked() { *ui_action = UiAction::Save; ui.close(); }
-                    if ui.button("💾 Save As...").clicked() { *ui_action = UiAction::SaveAs; ui.close(); }
-                    if ui.button("📂 Open Project...").clicked() { *ui_action = UiAction::OpenProject; ui.close(); }
-                    if ui.button("⚙ Load G-code...").clicked() { *ui_action = UiAction::LoadGcode; ui.close(); }
+                    if ui.button("New Project").clicked() {
+                        *ui_action = UiAction::NewProject;
+                        ui.close();
+                    }
+                    if ui
+                        .add_enabled(has_project, egui::Button::new("💾 Save"))
+                        .clicked()
+                    {
+                        *ui_action = UiAction::Save;
+                        ui.close();
+                    }
+                    if ui.button("💾 Save As...").clicked() {
+                        *ui_action = UiAction::SaveAs;
+                        ui.close();
+                    }
+                    if ui.button("📂 Open Project...").clicked() {
+                        *ui_action = UiAction::OpenProject;
+                        ui.close();
+                    }
+                    if ui.button("⚙ Load G-code...").clicked() {
+                        *ui_action = UiAction::LoadGcode;
+                        ui.close();
+                    }
                     ui.separator();
-                    if ui.button("Close Project").clicked() { *ui_action = UiAction::CloseProject; ui.close(); }
-                    if ui.button("Close").clicked() { *ui_action = UiAction::Exit; ui.close(); }
+                    if ui.button("Close Project").clicked() {
+                        *ui_action = UiAction::CloseProject;
+                        ui.close();
+                    }
+                    if ui.button("Close").clicked() {
+                        *ui_action = UiAction::Exit;
+                        ui.close();
+                    }
                 });
                 ui.menu_button("Add", |ui| {
                     if ui.button("Cube").clicked() {

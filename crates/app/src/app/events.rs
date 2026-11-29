@@ -51,9 +51,20 @@ impl ApplicationHandler for App {
         }
 
         let is_tab = matches!(&event, WindowEvent::KeyboardInput { event, .. } if event.physical_key == PhysicalKey::Code(KeyCode::Tab));
-        let is_save_shortcut = matches!(&event, WindowEvent::KeyboardInput { event, .. } if event.state == winit::event::ElementState::Pressed && event.physical_key == PhysicalKey::Code(KeyCode::KeyS) && (self.input.keys.contains(&KeyCode::ControlLeft) || self.input.keys.contains(&KeyCode::ControlRight)));
+        let is_save_shortcut = matches!(
+            &event,
+            WindowEvent::KeyboardInput { event, .. }
+                if event.state == winit::event::ElementState::Pressed
+                    && event.physical_key == PhysicalKey::Code(KeyCode::KeyS)
+                    && (self.input.keys.contains(&KeyCode::ControlLeft)
+                        || self.input.keys.contains(&KeyCode::ControlRight))
+        );
         let resp = self.state.as_mut().unwrap().handle_egui_event(&event);
-        if resp.consumed && !matches!(event, WindowEvent::RedrawRequested) && !is_tab && !is_save_shortcut {
+        if resp.consumed
+            && !matches!(event, WindowEvent::RedrawRequested)
+            && !is_tab
+            && !is_save_shortcut
+        {
             return;
         }
 
@@ -89,7 +100,12 @@ impl ApplicationHandler for App {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        if self.should_exit { event_loop.exit(); return; }
-        if let Some(window) = &self.window { window.request_redraw(); }
+        if self.should_exit {
+            event_loop.exit();
+            return;
+        }
+        if let Some(window) = &self.window {
+            window.request_redraw();
+        }
     }
 }
