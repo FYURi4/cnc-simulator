@@ -24,12 +24,16 @@ impl App {
         render_map_clone: &[(Entity, usize)],
         pending_vertex_update: &mut Option<(Entity, Vec<Vertex>)>,
         cursor_e: Option<Entity>,
+        show_properties: &mut bool,
     ) {
         egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.heading(if edit_m == EditMode::Object {
-                "Properties"
-            } else {
-                "Edit Mode"
+            ui.horizontal(|ui| {
+                ui.heading(if edit_m == EditMode::Object { "Properties" } else { "Edit Mode" });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.small_button("×").on_hover_text("Close Properties").clicked() {
+                        *show_properties = false;
+                    }
+                });
             });
             ui.separator();
             egui::ScrollArea::vertical().show(ui, |ui| {

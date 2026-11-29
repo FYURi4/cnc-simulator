@@ -14,16 +14,28 @@ impl App {
         new_selection: &mut Option<Entity>,
         new_drop: &mut Option<TreeDrop>,
         ui_action: &mut UiAction,
+        show_outliner: &mut bool,
+        show_properties: bool,
     ) {
+        let default_height = if show_properties {
+            ui.available_height() * 0.5
+        } else {
+            ui.available_height()
+        };
         egui::TopBottomPanel::top("outliner")
-            .resizable(true)
-            .default_height(200.0)
+            .resizable(show_properties)
+            .default_height(default_height)
             .show_inside(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.heading("Outliner");
                     if ui.small_button("＋ Collection").clicked() {
                         *ui_action = UiAction::CreateFolder;
                     }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.small_button("×").on_hover_text("Close Outliner").clicked() {
+                            *show_outliner = false;
+                        }
+                    });
                 });
                 ui.separator();
                 egui::ScrollArea::vertical().show(ui, |ui| {

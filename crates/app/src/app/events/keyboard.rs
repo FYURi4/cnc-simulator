@@ -6,6 +6,7 @@ use crate::io::*;
 use crate::types::*;
 use bevy_ecs::prelude::*;
 use engine_render::mesh::MeshKind;
+use engine_core::Parent;
 use glam::{Vec2, Vec3};
 use winit::{
     event::{ElementState, KeyEvent},
@@ -13,6 +14,41 @@ use winit::{
 };
 
 impl App {
+    fn copy_selection(&mut self) {
+        let Some(entity) = self.selected else { return; };
+        if Some(entity) == self.grid_entity || self.scene.get_name(entity) == Some("3D Cursor") {
+            return;
+        }
+        self.clipboard = Some(capture_selected(&mut self.scene, entity));
+    }
+
+    fn paste_clipboard(&mut self, offset: Vec3) {
+        let Some(snapshot) = self.clipboard.clone() else { return; };
+        if snapshot.roots.is_empty() { return; }
+        let parent = self.selected.and_then(|selected| {
+            if self.scene.world.get::<Folder>(selected).is_some() {
+                Some(selected)
+            } else {
+                self.scene.world.get::<Parent>(selected).map(|p| p.0)
+                    .filter(|parent| self.scene.world.get::<Folder>(*parent).is_some())
+            }
+        }).or(self.grid_entity);
+        let Some(state) = self.state.as_mut() else { return; };
+        let mut last_pasted = None;
+        for root in &snapshot.roots {
+            last_pasted = Some(paste_node(
+                &mut self.scene, &mut self.render_map, state, root, parent, offset,
+            ));
+        }
+        self.selected = last_pasted;
+        self.selected_elements.clear();
+        update_edit_handles(
+            state, &mut self.scene, self.edit_mode, self.select_mode,
+            self.selected, &mut self.edit_handles,
+        );
+        self.history.record(capture_snapshot(&mut self.scene));
+    }
+
     pub(super) fn handle_keyboard_input(&mut self, event: &KeyEvent) {
         if let PhysicalKey::Code(code) = event.physical_key {
             match event.state {
@@ -98,36 +134,17 @@ impl App {
                             }
 
                             KeyCode::KeyC if ctrl => {
-                                if let Some(sel) = self.selected {
-                                    let snap = capture_selected(&mut self.scene, sel);
-                                    self.clipboard = Some(snap);
-                                }
+                                self.copy_selection();
+                            }
+                            KeyCode::KeyV
+                                if ctrl
+                                    && (self.input.keys.contains(&KeyCode::ShiftLeft)
+                                        || self.input.keys.contains(&KeyCode::ShiftRight)) =>
+                            {
+                                self.paste_clipboard(Vec3::ZERO);
                             }
                             KeyCode::KeyV if ctrl => {
-                                if let Some(snap) = &self.clipboard {
-                                    let state = self.state.as_mut().unwrap();
-                                    let offset = Vec3::new(2.0, 2.0, 0.0);
-                                    for root in &snap.roots {
-                                        paste_node(
-                                            &mut self.scene,
-                                            &mut self.render_map,
-                                            state,
-                                            root,
-                                            None,
-                                            offset,
-                                        );
-                                    }
-                                    self.selected = None;
-                                    self.selected_elements.clear();
-                                    update_edit_handles(
-                                        state,
-                                        &mut self.scene,
-                                        self.edit_mode,
-                                        self.select_mode,
-                                        self.selected,
-                                        &mut self.edit_handles,
-                                    );
-                                }
+                                self.paste_clipboard(Vec3::new(2.0, 2.0, 0.0));
                             }
                             KeyCode::KeyZ if ctrl => {
                                 self.pending_undo = true;
@@ -142,31 +159,8 @@ impl App {
                                 }
                             }
                             KeyCode::KeyD if ctrl => {
-                                if let Some(sel) = self.selected {
-                                    let snap = capture_selected(&mut self.scene, sel);
-                                    let offset = Vec3::new(2.0, 2.0, 0.0);
-                                    let state = self.state.as_mut().unwrap();
-                                    for root in &snap.roots {
-                                        paste_node(
-                                            &mut self.scene,
-                                            &mut self.render_map,
-                                            state,
-                                            root,
-                                            None,
-                                            offset,
-                                        );
-                                    }
-                                    self.selected = None;
-                                    self.selected_elements.clear();
-                                    update_edit_handles(
-                                        state,
-                                        &mut self.scene,
-                                        self.edit_mode,
-                                        self.select_mode,
-                                        self.selected,
-                                        &mut self.edit_handles,
-                                    );
-                                }
+                                self.copy_selection();
+                                self.paste_clipboard(Vec3::new(2.0, 2.0, 0.0));
                             }
                             KeyCode::KeyA if !ctrl && self.edit_mode == EditMode::Object => {
                                 let mut all_entities: Vec<Entity> = Vec::new();
@@ -184,36 +178,6 @@ impl App {
                                     );
                                 }
                             }
-                            KeyCode::KeyV
-                                if ctrl
-                                    && (self.input.keys.contains(&KeyCode::ShiftLeft)
-                                        || self.input.keys.contains(&KeyCode::ShiftRight)) =>
-                            {
-                                if let Some(snap) = &self.clipboard {
-                                    let state = self.state.as_mut().unwrap();
-                                    for root in &snap.roots {
-                                        paste_node(
-                                            &mut self.scene,
-                                            &mut self.render_map,
-                                            state,
-                                            root,
-                                            None,
-                                            Vec3::ZERO,
-                                        );
-                                    }
-                                    self.selected = None;
-                                    self.selected_elements.clear();
-                                    update_edit_handles(
-                                        state,
-                                        &mut self.scene,
-                                        self.edit_mode,
-                                        self.select_mode,
-                                        self.selected,
-                                        &mut self.edit_handles,
-                                    );
-                                }
-                            }
-
                             KeyCode::NumpadDecimal | KeyCode::Period | KeyCode::KeyF => {
                                 self.frame_selected();
                             }

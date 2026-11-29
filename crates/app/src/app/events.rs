@@ -23,6 +23,8 @@ impl ApplicationHandler for App {
                     .create_window(
                         Window::default_attributes()
                             .with_title("CNC Simulator")
+                            .with_resizable(true)
+                            .with_min_inner_size(winit::dpi::LogicalSize::new(900.0, 600.0))
                             .with_maximized(true),
                     )
                     .expect("create window"),
@@ -59,11 +61,28 @@ impl ApplicationHandler for App {
                     && (self.input.keys.contains(&KeyCode::ControlLeft)
                         || self.input.keys.contains(&KeyCode::ControlRight))
         );
+        let is_editor_shortcut = matches!(
+            &event,
+            WindowEvent::KeyboardInput { event, .. }
+                if event.state == winit::event::ElementState::Pressed
+                    && (self.input.keys.contains(&KeyCode::ControlLeft)
+                        || self.input.keys.contains(&KeyCode::ControlRight))
+                    && matches!(
+                        event.physical_key,
+                        PhysicalKey::Code(KeyCode::KeyC)
+                            | PhysicalKey::Code(KeyCode::KeyV)
+                            | PhysicalKey::Code(KeyCode::KeyD)
+                            | PhysicalKey::Code(KeyCode::KeyZ)
+                            | PhysicalKey::Code(KeyCode::KeyY)
+                    )
+                    && !self.state.as_ref().is_some_and(|state| state.egui_ctx.wants_keyboard_input())
+        );
         let resp = self.state.as_mut().unwrap().handle_egui_event(&event);
         if resp.consumed
             && !matches!(event, WindowEvent::RedrawRequested)
             && !is_tab
             && !is_save_shortcut
+            && !is_editor_shortcut
         {
             return;
         }

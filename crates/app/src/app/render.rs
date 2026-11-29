@@ -82,6 +82,8 @@ impl App {
         let grid_settings = &mut self.grid_settings;
         let show_save_as = &mut self.show_save_as;
         let show_open = &mut self.show_open;
+        let mut show_outliner = self.show_outliner;
+        let mut show_properties = self.show_properties;
         let show_color_picker = &mut self.show_color_picker;
         let color_picker_hex = &mut self.color_picker_hex;
         let save_as_path = &mut self.save_as_path;
@@ -141,6 +143,8 @@ impl App {
                 &mut numeric_input_mode,
                 &mut transform_space,
                 self.current_project_path.is_some(),
+                &mut show_outliner,
+                &mut show_properties,
             );
 
             Self::draw_tools_panel(
@@ -154,36 +158,29 @@ impl App {
                 &mut ui_sel_tool,
             );
 
-            egui::SidePanel::right("right_panel")
-                .resizable(true)
-                .default_width(280.0)
-                .show(ctx, |ui| {
-                    Self::draw_outliner(
-                        ui,
-                        &mut scene,
-                        selected,
-                        &mut editing,
-                        &mut editing_name,
-                        &mut new_selection,
-                        &mut new_drop,
-                        &mut ui_action,
-                    );
-
-                    Self::draw_properties_panel(
-                        ui,
-                        &mut scene,
-                        selected,
-                        edit_m,
-                        &selected_elements,
-                        drag_speed,
-                        &format_val,
-                        &mut pending_history_record,
-                        &mut ui_action,
-                        &render_map_clone,
-                        &mut pending_vertex_update,
-                        cursor_e,
-                    );
-                });
+            if show_outliner || show_properties {
+                egui::SidePanel::right("right_panel")
+                    .resizable(true)
+                    .default_width(280.0)
+                    .show(ctx, |ui| {
+                        let properties_visible_for_layout = show_properties;
+                        if show_outliner {
+                            Self::draw_outliner(
+                                ui, &mut scene, selected, &mut editing, &mut editing_name,
+                                &mut new_selection, &mut new_drop, &mut ui_action,
+                                &mut show_outliner, properties_visible_for_layout,
+                            );
+                        }
+                        if show_properties {
+                            Self::draw_properties_panel(
+                                ui, &mut scene, selected, edit_m, &selected_elements, drag_speed,
+                                &format_val, &mut pending_history_record, &mut ui_action,
+                                &render_map_clone, &mut pending_vertex_update, cursor_e,
+                                &mut show_properties,
+                            );
+                        }
+                    });
+            }
 
             Self::draw_dialogs(
                 ctx,
@@ -207,6 +204,8 @@ impl App {
             self.numeric_input_mode.save();
         }
         self.transform_space = transform_space;
+        self.show_outliner = show_outliner;
+        self.show_properties = show_properties;
 
         let gs = &mut self.grid_settings;
         let grid_type_val = match gs.grid_type {

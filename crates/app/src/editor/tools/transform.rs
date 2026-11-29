@@ -289,7 +289,14 @@ impl App {
         let Some(state) = self.state.as_ref() else {
             return;
         };
-        let delta = mouse_pos - operation.start_mouse_screen;
+        let precision = if self.input.keys.contains(&winit::keyboard::KeyCode::ShiftLeft)
+            || self.input.keys.contains(&winit::keyboard::KeyCode::ShiftRight)
+        {
+            0.1
+        } else {
+            1.0
+        };
+        let delta = (mouse_pos - operation.start_mouse_screen) * precision;
         if !operation.numeric_input.is_empty() {
             return;
         }

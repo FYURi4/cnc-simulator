@@ -24,6 +24,8 @@ impl App {
         numeric_input_mode: &mut NumericInputMode,
         transform_space: &mut TransformSpace,
         has_project: bool,
+        show_outliner: &mut bool,
+        show_properties: &mut bool,
     ) {
         egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
@@ -220,6 +222,14 @@ impl App {
                         });
                     if selected.is_some() && ui.button("📍 Set Origin").clicked() {
                         *ui_action = UiAction::SetOriginToCursorConfirmed;
+                        ui.close();
+                    }
+                    ui.separator();
+                    ui.checkbox(show_outliner, "Outliner");
+                    ui.checkbox(show_properties, "Properties");
+                    if ui.button("Reset Workspace").clicked() {
+                        *show_outliner = true;
+                        *show_properties = true;
                         ui.close();
                     }
                 });

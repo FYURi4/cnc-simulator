@@ -62,6 +62,8 @@ pub struct App {
     pub saved_signature: Option<String>,
     pub pending_operation: Option<PendingOperation>,
     pub should_exit: bool,
+    pub show_outliner: bool,
+    pub show_properties: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -159,6 +161,8 @@ impl App {
             saved_signature: None,
             pending_operation: None,
             should_exit: false,
+            show_outliner: true,
+            show_properties: true,
         }
     }
 }
