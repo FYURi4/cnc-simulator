@@ -26,6 +26,7 @@ pub(super) struct WorkspaceTabViewer<'a> {
     pub cursor_entity: Option<Entity>,
     pub numeric_overlay: Option<&'a (String, String, String)>,
     pub viewport_rect: Option<Rect>,
+    pub viewport_count: usize,
 }
 
 impl TabViewer for WorkspaceTabViewer<'_> {
@@ -44,7 +45,10 @@ impl TabViewer for WorkspaceTabViewer<'_> {
             egui::ComboBox::from_id_salt(("editor_type", tab.id))
                 .selected_text(tab.kind.title())
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut tab.kind, EditorKind::Viewport, "3D Viewport");
+                    ui.add_enabled_ui(
+                        self.viewport_count == 0 || tab.kind == EditorKind::Viewport,
+                        |ui| ui.selectable_value(&mut tab.kind, EditorKind::Viewport, "3D Viewport"),
+                    );
                     ui.selectable_value(&mut tab.kind, EditorKind::Outliner, "Outliner");
                     ui.selectable_value(&mut tab.kind, EditorKind::Properties, "Properties");
                 });
@@ -90,5 +94,9 @@ impl TabViewer for WorkspaceTabViewer<'_> {
 
     fn clear_background(&self, tab: &Self::Tab) -> bool {
         tab.kind != EditorKind::Viewport
+    }
+
+    fn scroll_bars(&self, _tab: &Self::Tab) -> [bool; 2] {
+        [false, false]
     }
 }

@@ -1,4 +1,4 @@
-use crate::app::workspace::default_workspace;
+use crate::app::workspace::{default_workspace, EditorKind};
 use crate::app::App;
 use bevy_ecs::prelude::*;
 use engine_core::{Parent, Scene};
@@ -88,6 +88,10 @@ impl App {
         let show_open = &mut self.show_open;
         let mut workspace = std::mem::replace(&mut self.workspace, default_workspace());
         let mut next_editor_tab_id = self.next_editor_tab_id;
+        let viewport_count = workspace
+            .iter_all_tabs()
+            .filter(|(_, tab)| tab.kind == EditorKind::Viewport)
+            .count();
         let show_color_picker = &mut self.show_color_picker;
         let color_picker_hex = &mut self.color_picker_hex;
         let save_as_path = &mut self.save_as_path;
@@ -182,8 +186,10 @@ impl App {
                         cursor_entity: cursor_e,
                         numeric_overlay: numeric_overlay.as_ref(),
                         viewport_rect: None,
+                        viewport_count,
                     };
                     DockArea::new(&mut workspace)
+                        .style(egui_dock::Style::from_egui(ui.style().as_ref()))
                         .show_inside(ui, &mut viewer);
                     viewport_rect = viewer.viewport_rect;
                 });
