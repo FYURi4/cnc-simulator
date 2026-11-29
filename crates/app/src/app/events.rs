@@ -86,20 +86,19 @@ impl ApplicationHandler for App {
             ),
             _ => None,
         };
-        let pointer_in_viewport = match cursor_local_position {
-            Some(local) => {
-                local.x >= 0.0
-                    && local.y >= 0.0
-                    && local.x < self.viewport_size.x
-                    && local.y < self.viewport_size.y
-            }
-            WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. } => {
-                self.input.cursor_pos.x >= 0.0
-                    && self.input.cursor_pos.y >= 0.0
-                    && self.input.cursor_pos.x < self.viewport_size.x
-                    && self.input.cursor_pos.y < self.viewport_size.y
-            }
-            _ => false,
+        let pointer_in_viewport = if let Some(local) = cursor_local_position {
+            local.x >= 0.0
+                && local.y >= 0.0
+                && local.x < self.viewport_size.x
+                && local.y < self.viewport_size.y
+        } else {
+            matches!(
+                &event,
+                WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. }
+            ) && self.input.cursor_pos.x >= 0.0
+                && self.input.cursor_pos.y >= 0.0
+                && self.input.cursor_pos.x < self.viewport_size.x
+                && self.input.cursor_pos.y < self.viewport_size.y
         };
         // Keep the last pointer location current even when egui consumes movement
         // over another editor. Otherwise wheel events outside the viewport can use
