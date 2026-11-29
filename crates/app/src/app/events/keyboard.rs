@@ -68,6 +68,7 @@ impl App {
                 }
             })
             .or(self.grid_entity);
+        let previous_selection = self.selected;
         let Some(state) = self.state.as_mut() else {
             return;
         };
@@ -82,6 +83,7 @@ impl App {
                 offset,
             ));
         }
+        set_selection(state, &self.render_map, previous_selection, last_pasted);
         self.selected = last_pasted;
         self.selected_elements.clear();
         update_edit_handles(
