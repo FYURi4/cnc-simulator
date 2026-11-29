@@ -123,9 +123,13 @@ pub fn show_node(
         {
             if let Some(drop) = drop_for_row(ui, row_response, dragged, entity, is_folder, is_grid) {
                 match drop {
-                    TreeDrop::Into { .. } => ui.painter().rect_filled(
-                        row_response.rect, 2.0,
-                        egui::Color32::from_rgba_unmultiplied(80, 145, 235, 38)),
+                    TreeDrop::Into { .. } => {
+                        ui.painter().rect_filled(
+                            row_response.rect,
+                            2.0,
+                            egui::Color32::from_rgba_unmultiplied(80, 145, 235, 38),
+                        );
+                    }
                     TreeDrop::Before { .. } => {
                         let y = row_response.rect.top();
                         ui.painter().line_segment(
