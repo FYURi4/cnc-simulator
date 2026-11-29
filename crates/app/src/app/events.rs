@@ -77,12 +77,41 @@ impl ApplicationHandler for App {
                     )
                     && !self.state.as_ref().is_some_and(|state| state.egui_ctx.wants_keyboard_input())
         );
+
+        // egui_dock owns the tab layout, but the 3D viewport must still receive
+        // pointer input. Coordinates are physical pixels relative to the viewport.
+        let pointer_in_viewport = match &event {
+            WindowEvent::CursorMoved { position, .. } => {
+                let local = Vec2::new(position.x as f32, position.y as f32)
+                    - self.viewport_origin;
+                local.x >= 0.0
+                    && local.y >= 0.0
+                    && local.x < self.viewport_size.x
+                    && local.y < self.viewport_size.y
+            }
+            WindowEvent::MouseInput { .. } | WindowEvent::MouseWheel { .. } => {
+                self.input.cursor_pos.x >= 0.0
+                    && self.input.cursor_pos.y >= 0.0
+                    && self.input.cursor_pos.x < self.viewport_size.x
+                    && self.input.cursor_pos.y < self.viewport_size.y
+            }
+            _ => false,
+        };
+        let is_viewport_pointer_event = pointer_in_viewport
+            && matches!(
+                &event,
+                WindowEvent::CursorMoved { .. }
+                    | WindowEvent::MouseInput { .. }
+                    | WindowEvent::MouseWheel { .. }
+            );
+
         let resp = self.state.as_mut().unwrap().handle_egui_event(&event);
         if resp.consumed
             && !matches!(event, WindowEvent::RedrawRequested)
             && !is_tab
             && !is_save_shortcut
             && !is_editor_shortcut
+            && !is_viewport_pointer_event
             && !(self.input.lmb_down || self.input.mmb_down || self.input.rmb_down)
         {
             return;
@@ -104,7 +133,7 @@ impl ApplicationHandler for App {
                 ..
             } => self.handle_mouse_input(btn_state, button),
             WindowEvent::MouseWheel { delta, .. } => {
-                if self.viewport_size.x <= 0.0 || self.viewport_size.y <= 0.0 {
+                if !pointer_in_viewport {
                     return;
                 }
                 let scroll = match delta {
