@@ -220,9 +220,11 @@ impl App {
         self.workspace = workspace;
         self.next_editor_tab_id = next_editor_tab_id;
         if let Some(rect) = viewport_rect {
-            let pixels_per_point = self.window.as_ref().map(|window| window.scale_factor() as f32).unwrap_or(1.0);
-            self.viewport_origin = Vec2::new(rect.min.x, rect.min.y) * pixels_per_point;
-            self.viewport_size = Vec2::new(rect.width(), rect.height()) * pixels_per_point;
+            // egui layout coordinates and the editor pointer coordinates are both
+            // kept in logical points. Convert winit's physical cursor positions
+            // at the event boundary instead of scaling the dock rectangle here.
+            self.viewport_origin = rect.min;
+            self.viewport_size = rect.size();
         } else {
             self.viewport_origin = Vec2::ZERO;
             self.viewport_size = Vec2::ZERO;
