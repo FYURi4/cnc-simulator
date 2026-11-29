@@ -78,12 +78,22 @@ impl ApplicationHandler for App {
                     && !self.state.as_ref().is_some_and(|state| state.egui_ctx.wants_keyboard_input())
         );
 
-        // egui_dock owns the tab layout, but the 3D viewport must still receive
-        // pointer input. Coordinates are physical pixels relative to the viewport.
+        // egui stores dock rectangles in logical points, while winit reports
+        // cursor positions in physical pixels. Normalize once at the event boundary.
+        let pixels_per_point = self
+            .window
+            .as_ref()
+            .map(|window| window.scale_factor() as f32)
+            .unwrap_or(1.0)
+            .max(1.0);
         let cursor_local_position = match &event {
-            WindowEvent::CursorMoved { position, .. } => Some(
-                Vec2::new(position.x as f32, position.y as f32) - self.viewport_origin,
-            ),
+            WindowEvent::CursorMoved { position, .. } => {
+                let cursor_points = Vec2::new(
+                    position.x as f32 / pixels_per_point,
+                    position.y as f32 / pixels_per_point,
+                );
+                Some(cursor_points - self.viewport_origin)
+            }
             _ => None,
         };
         let pointer_in_viewport = if let Some(local) = cursor_local_position {
