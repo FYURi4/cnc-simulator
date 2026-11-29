@@ -13,7 +13,17 @@ use winit::{
 
 impl App {
     pub(super) fn handle_cursor_moved(&mut self, position: PhysicalPosition<f64>) {
-        let new_pos = Vec2::new(position.x as f32, position.y as f32) - self.viewport_origin;
+        let pixels_per_point = self
+            .window
+            .as_ref()
+            .map(|window| window.scale_factor() as f32)
+            .unwrap_or(1.0)
+            .max(1.0);
+        let cursor_points = Vec2::new(
+            position.x as f32 / pixels_per_point,
+            position.y as f32 / pixels_per_point,
+        );
+        let new_pos = cursor_points - self.viewport_origin;
         let delta = new_pos - self.input.cursor_pos;
         self.input.cursor_pos = new_pos;
 
