@@ -214,7 +214,7 @@ impl App {
                             }
                             KeyCode::KeyD if ctrl => {
                                 self.copy_selection();
-                                self.paste_clipboard(Vec3::new(2.0, 2.0, 0.0));
+                                self.paste_clipboard(Vec3::new(0.02, 0.0, 0.0));
                             }
                             KeyCode::KeyA if !ctrl && self.edit_mode == EditMode::Object => {
                                 let mut all_entities: Vec<Entity> = Vec::new();
