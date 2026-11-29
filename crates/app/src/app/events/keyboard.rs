@@ -14,6 +14,29 @@ use winit::{
 };
 
 impl App {
+    fn clear_selection(&mut self) {
+        let old_selection = self.selected.take();
+        self.selected_elements.clear();
+        self.edit_mode = EditMode::Object;
+        self.edit_mode_history_start = None;
+        self.drag = None;
+        self.drag_moved = false;
+        self.drag_start = None;
+        self.drag_end = None;
+
+        if let Some(state) = self.state.as_mut() {
+            set_selection(state, &self.render_map, old_selection, None);
+            update_edit_handles(
+                state,
+                &mut self.scene,
+                self.edit_mode,
+                self.select_mode,
+                None,
+                &mut self.edit_handles,
+            );
+        }
+    }
+
     fn copy_selection(&mut self) {
         let Some(entity) = self.selected else {
             return;
@@ -133,7 +156,15 @@ impl App {
                             }
 
                             KeyCode::Escape => {
-                                self.cancel_transform();
+                                if !self.cancel_transform() {
+                                    if self.delete_confirm {
+                                        self.delete_confirm = false;
+                                    } else if self.selected.is_some()
+                                        || !self.selected_elements.is_empty()
+                                    {
+                                        self.clear_selection();
+                                    }
+                                }
                             }
 
                             KeyCode::KeyS if ctrl => {
