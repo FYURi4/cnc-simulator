@@ -100,9 +100,8 @@ impl ApplicationHandler for App {
                     && !self.state.as_ref().is_some_and(|state| state.egui_ctx.wants_keyboard_input())
         );
 
-        // Let egui-winit process the native event first. Its pointer position
-        // is already expressed in the same logical-point coordinate space as
-        // the DockArea rectangles, including DPI and egui zoom adjustments.
+        // Let egui-winit process UI input, but keep camera navigation based on
+        // the native cursor coordinates below rather than egui's captured pointer.
         let resp = self.state.as_mut().unwrap().handle_egui_event(&event);
         // Use the native cursor event for movement. egui's pointer state can
         // be captured by dock widgets and is not a reliable source for camera
