@@ -120,6 +120,13 @@ pub fn paste_node(
     t.translation += offset;
     let e = scene.spawn(t);
     scene.set_name(e, node.name.clone());
+
+    // Establish the hierarchy before building the render mesh. This ensures
+    // geometry preparation sees the same parent/world transform as the scene.
+    if let Some(p) = parent {
+        scene.set_parent(e, p);
+    }
+
     if node.is_locked {
         scene.world.entity_mut(e).insert(Locked);
     }
@@ -164,11 +171,10 @@ pub fn paste_node(
         render_map.push((e, idx));
         crate::editor::update_object_mesh(state, scene, render_map, e, &[]);
     }
-    if let Some(p) = parent {
-        scene.set_parent(e, p);
-    }
     for child in &node.children {
-        paste_node(scene, render_map, state, child, Some(e), offset);
+        // The paste offset belongs to the copied root only; descendants keep
+        // their original local transforms inside the copied hierarchy.
+        paste_node(scene, render_map, state, child, Some(e), Vec3::ZERO);
     }
     e
 }

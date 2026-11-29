@@ -14,6 +14,29 @@ use winit::{
 };
 
 impl App {
+    fn clear_selection(&mut self) {
+        let old_selection = self.selected.take();
+        self.selected_elements.clear();
+        self.edit_mode = EditMode::Object;
+        self.edit_mode_history_start = None;
+        self.drag = None;
+        self.drag_moved = false;
+        self.drag_start = None;
+        self.drag_end = None;
+
+        if let Some(state) = self.state.as_mut() {
+            set_selection(state, &self.render_map, old_selection, None);
+            update_edit_handles(
+                state,
+                &mut self.scene,
+                self.edit_mode,
+                self.select_mode,
+                None,
+                &mut self.edit_handles,
+            );
+        }
+    }
+
     fn copy_selection(&mut self) {
         let Some(entity) = self.selected else {
             return;
@@ -45,6 +68,7 @@ impl App {
                 }
             })
             .or(self.grid_entity);
+        let previous_selection = self.selected;
         let Some(state) = self.state.as_mut() else {
             return;
         };
@@ -59,6 +83,7 @@ impl App {
                 offset,
             ));
         }
+        set_selection(state, &self.render_map, previous_selection, last_pasted);
         self.selected = last_pasted;
         self.selected_elements.clear();
         update_edit_handles(
@@ -133,7 +158,15 @@ impl App {
                             }
 
                             KeyCode::Escape => {
-                                self.cancel_transform();
+                                if !self.cancel_transform() {
+                                    if self.delete_confirm {
+                                        self.delete_confirm = false;
+                                    } else if self.selected.is_some()
+                                        || !self.selected_elements.is_empty()
+                                    {
+                                        self.clear_selection();
+                                    }
+                                }
                             }
 
                             KeyCode::KeyS if ctrl => {
@@ -167,7 +200,7 @@ impl App {
                                 self.paste_clipboard(Vec3::ZERO);
                             }
                             KeyCode::KeyV if ctrl => {
-                                self.paste_clipboard(Vec3::new(2.0, 2.0, 0.0));
+                                self.paste_clipboard(Vec3::ZERO);
                             }
                             KeyCode::KeyZ if ctrl => {
                                 self.pending_undo = true;
@@ -183,7 +216,7 @@ impl App {
                             }
                             KeyCode::KeyD if ctrl => {
                                 self.copy_selection();
-                                self.paste_clipboard(Vec3::new(2.0, 2.0, 0.0));
+                                self.paste_clipboard(Vec3::ZERO);
                             }
                             KeyCode::KeyA if !ctrl && self.edit_mode == EditMode::Object => {
                                 let mut all_entities: Vec<Entity> = Vec::new();
