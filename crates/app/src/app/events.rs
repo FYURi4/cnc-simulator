@@ -7,7 +7,7 @@ use std::sync::Arc;
 use winit::{
     application::ApplicationHandler,
     event::{MouseScrollDelta, WindowEvent},
-    event_loop::ActiveEventLoop,
+    event_loop::{ActiveEventLoop, ControlFlow},
     keyboard::{KeyCode, PhysicalKey},
     window::{Window, WindowId},
 };
@@ -17,6 +17,10 @@ mod pointer;
 
 impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        // The editor is idle most of the time; wait for OS/input events instead
+        // of continuously polling and rendering unchanged frames.
+        event_loop.set_control_flow(ControlFlow::Wait);
+
         if self.window.is_none() {
             let window = Arc::new(
                 event_loop
@@ -44,12 +48,21 @@ impl ApplicationHandler for App {
             let snap = capture_snapshot(&mut self.scene);
             self.history.record(snap);
             self.saved_signature = Some(self.project_signature());
+            window.request_redraw();
         }
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         if self.window.is_none() || self.state.is_none() {
             return;
+        }
+
+        // Every non-render event may change the scene or egui state. Queue one
+        // frame for it; RedrawRequested itself must not schedule another frame.
+        if !matches!(&event, WindowEvent::RedrawRequested) {
+            if let Some(window) = &self.window {
+                window.request_redraw();
+            }
         }
 
         let is_tab = matches!(&event, WindowEvent::KeyboardInput { event, .. } if event.physical_key == PhysicalKey::Code(KeyCode::Tab));
@@ -162,9 +175,6 @@ impl ApplicationHandler for App {
         if self.should_exit {
             event_loop.exit();
             return;
-        }
-        if let Some(window) = &self.window {
-            window.request_redraw();
         }
     }
 }
