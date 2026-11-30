@@ -48,7 +48,9 @@ impl ApplicationHandler for App {
             let snap = capture_snapshot(&mut self.scene);
             self.history.record(snap);
             self.saved_signature = Some(self.project_signature());
-            window.request_redraw();
+            if let Some(window) = &self.window {
+                window.request_redraw();
+            }
         }
     }
 
