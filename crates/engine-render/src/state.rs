@@ -377,6 +377,12 @@ impl State {
         if idx >= self.objects.len() {
             return;
         }
+        // Scene synchronization currently visits renderable objects every frame.
+        // Avoid submitting identical uniform data to the GPU when an object is static.
+        if self.objects[idx].model == mat {
+            return;
+        }
+
         self.objects[idx].model = mat;
         let u = ObjectUniform {
             model: mat.to_cols_array_2d(),
@@ -390,6 +396,11 @@ impl State {
         if idx >= self.objects.len() {
             return;
         }
+        // Selection and edit-handle synchronization may set the same tint repeatedly.
+        if self.objects[idx].tint == tint {
+            return;
+        }
+
         self.objects[idx].tint = tint;
         let u = ObjectUniform {
             model: self.objects[idx].model.to_cols_array_2d(),
