@@ -14,7 +14,10 @@ impl App {
     pub(super) fn render_main_menu(&mut self) -> bool {
         let page = self.menu_page;
         let mut action = MenuAction::None;
-        let state = self.state.as_mut().expect("renderer initialized before menu");
+        let state = self
+            .state
+            .as_mut()
+            .expect("renderer initialized before menu");
         let result = state.render_with_ui(|ctx| {
             let screen = ctx.screen_rect();
             let painter = ctx.layer_painter(egui::LayerId::background());
