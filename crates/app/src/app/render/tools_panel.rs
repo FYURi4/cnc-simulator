@@ -44,6 +44,13 @@ impl App {
                         {
                             *ui_action = UiAction::SetMode(TransformMode::Scale);
                         }
+                        if ui
+                            .selectable_label(mode == TransformMode::Transform, "✣")
+                            .on_hover_text("Transform: Move + Rotate + Scale")
+                            .clicked()
+                        {
+                            *ui_action = UiAction::SetMode(TransformMode::Transform);
+                        }
                     } else {
                         if ui
                             .selectable_label(sel_m == SelectMode::Vertex, "1")
