@@ -134,6 +134,7 @@ impl App {
         let grid_unit = grid_settings.unit;
 
         let result = state.render_with_ui(|ctx| {
+            crate::app::theme::apply(ctx);
             let unit = grid_unit;
             let format_val = |v: f32| -> String {
                 match unit {
