@@ -11,6 +11,7 @@ mod actions;
 mod camera;
 mod events;
 mod history;
+mod menu;
 mod render;
 mod workspace;
 
@@ -24,7 +25,24 @@ pub enum PendingOperation {
     Exit,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum AppMode {
+    MainMenu,
+    Editor,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MenuPage {
+    Home,
+    Editor,
+    FreeRoom,
+    Scenarios,
+    Settings,
+}
+
 pub struct App {
+    pub mode: AppMode,
+    pub menu_page: MenuPage,
     pub state: Option<State>,
     pub window: Option<Arc<Window>>,
     pub input: InputState,
@@ -115,6 +133,8 @@ impl ViewDirection {
 impl App {
     pub fn new() -> Self {
         Self {
+            mode: AppMode::MainMenu,
+            menu_page: MenuPage::Home,
             state: None,
             window: None,
             input: InputState::new(),
