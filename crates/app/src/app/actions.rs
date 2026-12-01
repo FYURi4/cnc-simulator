@@ -84,9 +84,16 @@ impl App {
         let mut dialog = rfd::FileDialog::new()
             .add_filter("CNC Simulator Project", &["cncproj"])
             .set_file_name("Untitled.cncproj");
-        if let Some(documents) = std::env::var_os("USERPROFILE")
+        let current_map_directory = self
+            .current_project_path
+            .as_ref()
+            .and_then(|path| std::path::Path::new(path).parent())
+            .filter(|directory| directory.exists());
+        if let Some(directory) = current_map_directory {
+            dialog = dialog.set_directory(directory);
+        } else if let Some(documents) = std::env::var_os("USERPROFILE")
             .map(std::path::PathBuf::from)
-            .map(|p| p.join("Documents"))
+            .map(|path| path.join("Documents"))
         {
             if documents.exists() {
                 dialog = dialog.set_directory(documents);
