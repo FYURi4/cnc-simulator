@@ -18,6 +18,16 @@ pub struct ProjectLayout {
 }
 
 impl ProjectLayout {
+    /// Returns the default workspace created when the editor starts.
+    pub fn default_workspace() -> Result<Self> {
+        let home = std::env::var_os("USERPROFILE")
+            .or_else(|| std::env::var_os("HOME"))
+            .context("Could not determine the user's home directory")?;
+        let root = PathBuf::from(home).join("Documents").join("CNC Simulator");
+        let map_file = root.join("Maps").join("MainWorkshop.cncproj");
+        Ok(Self::at_root(root, map_file))
+    }
+
     /// Resolve the shared workspace from a map stored in its Maps directory.
     pub fn from_map_file(map_file: impl AsRef<Path>) -> Result<Self> {
         let map_file = map_file.as_ref().to_path_buf();
@@ -78,11 +88,11 @@ impl ProjectLayout {
             self.assets.join("Models"),
             self.assets.join("Textures"),
             self.assets.join("Materials"),
-            self.assets.join("Scripts"),
             self.assets.join("Sounds"),
             self.assets.join("Animations"),
             self.assets.join("Prefabs"),
             self.assets.join("UI"),
+            self.root.join("Scripts").join("Entities"),
             self.config.clone(),
             self.cache.clone(),
         ] {
