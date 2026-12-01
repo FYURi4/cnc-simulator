@@ -10,9 +10,7 @@ fn selection_contains(point: Vec2, start: Vec2, end: Vec2, tool: SelectTool, pat
                 let a = path[i];
                 let b = path[j];
                 let crosses = (a.y > point.y) != (b.y > point.y)
-                    && point.x < (b.x - a.x) * (point.y - a.y)
-                        / ((b.y - a.y).abs().max(1e-6) * (b.y - a.y).signum())
-                        + a.x;
+                    && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x;
                 if crosses {
                     inside = !inside;
                 }
@@ -294,6 +292,8 @@ impl App {
                                     {
                                         transform.translation = hit;
                                     }
+                                    let snapshot = capture_snapshot(&mut self.scene);
+                                    self.history.record(snapshot);
                                 }
                             }
                         }
