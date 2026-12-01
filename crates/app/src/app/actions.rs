@@ -337,6 +337,7 @@ impl App {
             | UiAction::OpenProject
             | UiAction::CloseProject
             | UiAction::Exit
+            | UiAction::ReturnToMenu
             | UiAction::ConfirmSavePending
             | UiAction::ConfirmDiscardPending
             | UiAction::CancelPending => {}
