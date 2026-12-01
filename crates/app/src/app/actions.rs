@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::editor::*;
 use crate::io::*;
+use crate::project::ProjectLayout;
 use crate::types::*;
 use engine_core::{Parent, Transform};
 use engine_render::mesh::MeshKind;
@@ -99,10 +100,27 @@ impl App {
         } else {
             path.with_extension("cncproj")
         };
-        let path_string = path.to_string_lossy().to_string();
-        match save_project(&mut self.scene, &path_string, &self.grid_settings) {
+        let project_name = path
+            .file_stem()
+            .and_then(|name| name.to_str())
+            .unwrap_or("MyWorkshop")
+            .to_owned();
+        let project_root = path.with_extension("");
+        let layout = match ProjectLayout::for_new_project(&project_root, &project_name) {
+            Ok(layout) => layout,
+            Err(error) => {
+                eprintln!("Invalid project location: {error}");
+                return false;
+            }
+        };
+        if let Err(error) = layout.create_directories() {
+            eprintln!("Failed to create project structure: {error}");
+            return false;
+        }
+        let manifest_path = layout.manifest.to_string_lossy().to_string();
+        match save_project(&mut self.scene, &manifest_path, &self.grid_settings) {
             Ok(()) => {
-                self.current_project_path = Some(path_string);
+                self.current_project_path = Some(manifest_path);
                 self.saved_signature = Some(self.project_signature());
                 true
             }
