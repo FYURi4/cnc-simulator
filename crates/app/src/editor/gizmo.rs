@@ -183,7 +183,12 @@ pub fn update_gizmo_positions(
             .into_iter()
             .enumerate()
         {
-            let center = pos + gizmo_rotation * positions[index] * (0.45 * gizmo_scale);
+            let handle_distance = if mode == TransformMode::Transform {
+                0.65
+            } else {
+                0.45
+            };
+            let center = pos + gizmo_rotation * positions[index] * (handle_distance * gizmo_scale);
             state.set_object_transform(
                 handle,
                 Mat4::from_translation(center) * Mat4::from_scale(Vec3::splat(gizmo_scale)),
