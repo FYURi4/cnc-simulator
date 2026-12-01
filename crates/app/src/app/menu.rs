@@ -162,6 +162,14 @@ impl App {
     }
 
     fn enter_editor(&mut self) {
+        if self.editor_initialized {
+            self.mode = AppMode::Editor;
+            if let Some(window) = &self.window {
+                window.set_title("CNC Simulator — Editor");
+                window.request_redraw();
+            }
+            return;
+        }
         let Some(state) = self.state.as_mut() else {
             return;
         };
@@ -171,6 +179,7 @@ impl App {
         self.gizmo = Some(create_gizmo_objects(state));
         self.history.record(capture_snapshot(&mut self.scene));
         self.saved_signature = Some(self.project_signature());
+        self.editor_initialized = true;
         self.mode = AppMode::Editor;
         if let Some(window) = &self.window {
             window.set_title("CNC Simulator — Editor");
