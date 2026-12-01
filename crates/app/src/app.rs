@@ -13,6 +13,7 @@ mod events;
 mod history;
 mod menu;
 mod render;
+mod theme;
 mod workspace;
 
 use workspace::{default_workspace, EditorTab};
@@ -39,6 +40,7 @@ pub enum MenuPage {
     FreeRoom,
     Scenarios,
     Settings,
+    About,
 }
 
 pub struct App {
