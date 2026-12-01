@@ -20,9 +20,9 @@ pub fn create_gizmo_objects(state: &mut State) -> GizmoHandles {
     state.set_object_tint(ry, [0.25, 0.95, 0.25, 1.0]);
     state.set_object_tint(rz, [0.25, 0.45, 0.95, 1.0]);
 
-    let sx = state.add_object(Mesh::arrow(&state.device), ObjectKind::Gizmo, None);
-    let sy = state.add_object(Mesh::arrow(&state.device), ObjectKind::Gizmo, None);
-    let sz = state.add_object(Mesh::arrow(&state.device), ObjectKind::Gizmo, None);
+    let sx = state.add_object(Mesh::cube(&state.device, 0.12), ObjectKind::Gizmo, None);
+    let sy = state.add_object(Mesh::cube(&state.device, 0.12), ObjectKind::Gizmo, None);
+    let sz = state.add_object(Mesh::cube(&state.device, 0.12), ObjectKind::Gizmo, None);
     state.set_object_tint(sx, [0.95, 0.25, 0.25, 1.0]);
     state.set_object_tint(sy, [0.25, 0.95, 0.25, 1.0]);
     state.set_object_tint(sz, [0.25, 0.45, 0.95, 1.0]);
@@ -140,48 +140,57 @@ pub fn update_gizmo_positions(
     // Calculate scale after edit-mode selection has adjusted the gizmo pivot.
     let gizmo_scale = gizmo_world_scale(state, viewport_size, pos);
 
-    let active = match mode {
-        TransformMode::Translate => &gizmo.translate,
-        TransformMode::Rotate => &gizmo.rotate,
-        TransformMode::Scale => &gizmo.scale,
-    };
+    let axis_rotation = [
+        gizmo_rotation * gizmo_axis_rotation(0),
+        gizmo_rotation * gizmo_axis_rotation(1),
+        gizmo_rotation * gizmo_axis_rotation(2),
+    ];
+    let positions = [Vec3::X, Vec3::Y, Vec3::Z];
 
-    match mode {
-        TransformMode::Translate | TransformMode::Scale => {
+    if matches!(mode, TransformMode::Translate | TransformMode::Transform) {
+        for (index, handle) in [gizmo.translate.x, gizmo.translate.y, gizmo.translate.z]
+            .into_iter()
+            .enumerate()
+        {
             state.set_object_transform(
-                active.x,
-                Mat4::from_rotation_translation(gizmo_rotation * gizmo_axis_rotation(0), pos)
-                    * Mat4::from_scale(Vec3::splat(gizmo_scale)),
-            );
-            state.set_object_transform(
-                active.y,
-                Mat4::from_rotation_translation(gizmo_rotation * gizmo_axis_rotation(1), pos)
-                    * Mat4::from_scale(Vec3::splat(gizmo_scale)),
-            );
-            state.set_object_transform(
-                active.z,
-                Mat4::from_rotation_translation(gizmo_rotation * gizmo_axis_rotation(2), pos)
+                handle,
+                Mat4::from_rotation_translation(axis_rotation[index], pos)
                     * Mat4::from_scale(Vec3::splat(gizmo_scale)),
             );
         }
-        TransformMode::Rotate => {
+    }
+
+    if matches!(mode, TransformMode::Rotate | TransformMode::Transform) {
+        let rotations = [
+            gizmo_rotation * Quat::from_rotation_y(-PI / 2.0),
+            gizmo_rotation * Quat::from_rotation_x(-PI / 2.0),
+            gizmo_rotation,
+        ];
+        for (handle, rotation) in [
+            gizmo.rotate.x,
+            gizmo.rotate.y,
+            gizmo.rotate.z,
+        ]
+        .into_iter()
+        .zip(rotations)
+        {
             state.set_object_transform(
-                active.x,
-                Mat4::from_rotation_translation(
-                    gizmo_rotation * Quat::from_rotation_y(-PI / 2.0),
-                    pos,
-                ) * Mat4::from_scale(Vec3::splat(gizmo_scale)),
+                handle,
+                Mat4::from_rotation_translation(rotation, pos)
+                    * Mat4::from_scale(Vec3::splat(gizmo_scale)),
             );
+        }
+    }
+
+    if matches!(mode, TransformMode::Scale | TransformMode::Transform) {
+        for (index, handle) in [gizmo.scale.x, gizmo.scale.y, gizmo.scale.z]
+            .into_iter()
+            .enumerate()
+        {
+            let center = pos + gizmo_rotation * positions[index] * (0.45 * gizmo_scale);
             state.set_object_transform(
-                active.y,
-                Mat4::from_rotation_translation(
-                    gizmo_rotation * Quat::from_rotation_x(-PI / 2.0),
-                    pos,
-                ) * Mat4::from_scale(Vec3::splat(gizmo_scale)),
-            );
-            state.set_object_transform(
-                active.z,
-                Mat4::from_rotation_translation(gizmo_rotation, pos)
+                handle,
+                Mat4::from_translation(center)
                     * Mat4::from_scale(Vec3::splat(gizmo_scale)),
             );
         }
