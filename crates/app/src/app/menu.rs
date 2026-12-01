@@ -75,7 +75,7 @@ impl App {
                     )
                 };
                 painter.image(texture.id(), screen, uv, egui::Color32::WHITE);
-                painter.rect_filled(screen, 0.0, egui::Color32::from_black_alpha(118));
+                painter.rect_filled(screen, 0.0, egui::Color32::from_black_alpha(150));
             } else {
                 // Fallback artwork remains available when no custom photo exists.
                 painter.rect_filled(screen, 0.0, egui::Color32::from_rgb(15, 20, 28));
@@ -133,7 +133,7 @@ impl App {
                         }
                         ui.add_space(8.0);
                         ui.label(egui::RichText::new("Industrial Simulation Platform").size(10.0).color(egui::Color32::from_rgb(174, 190, 205)));
-                        ui.label(egui::RichText::new("CNC Simulator · Development").size(10.0).color(egui::Color32::GRAY));
+                        ui.label(egui::RichText::new("CNC Simulator · Development").size(10.0).color(egui::Color32::from_rgb(190, 204, 218)));
                     });
                 });
 
@@ -141,6 +141,16 @@ impl App {
                 .frame(egui::Frame::new().fill(egui::Color32::TRANSPARENT).inner_margin(egui::Margin::same(42)))
                 .show(ctx, |ui| {
                     ui.add_space(36.0);
+                    egui::Frame::new()
+                        .fill(egui::Color32::from_rgba_unmultiplied(5, 10, 16, 218))
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            egui::Color32::from_rgba_unmultiplied(132, 170, 202, 105),
+                        ))
+                        .corner_radius(egui::CornerRadius::same(12))
+                        .inner_margin(egui::Margin::same(28))
+                        .show(ui, |ui| {
+                    ui.set_max_width(760.0);
                     match page {
                         MenuPage::Home => {
                             egui::Frame::new()
@@ -300,6 +310,7 @@ impl App {
                                 });
                         }
                     }
+                        });
                 });
             None
         });
