@@ -22,6 +22,7 @@ pub enum PendingOperation {
     NewProject,
     OpenProject,
     CloseProject,
+    ReturnToMenu,
     Exit,
 }
 
