@@ -82,6 +82,7 @@ impl App {
         let mut ui_view = self.current_view;
         let drag_start = self.drag_start;
         let drag_end = self.drag_end;
+        let selection_path = self.selection_path.clone();
         let selected_elements = self.selected_elements.clone();
         let render_map_clone = self.render_map.clone();
         let grid_settings = &mut self.grid_settings;
@@ -207,6 +208,8 @@ impl App {
                 color_picker_hex,
                 &mut grid_settings.color,
                 self.pending_operation.is_some(),
+                sel_tool,
+                &selection_path,
             );
             viewport_rect
         });
