@@ -300,11 +300,17 @@ impl State {
         kind: ObjectKind,
         mesh_kind: Option<MeshKind>,
     ) -> usize {
-        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+        // Initialize the GPU uniform buffer with the same defaults as the CPU
+        // cache. The setters below intentionally skip unchanged values, so the
+        // buffer must never begin with undefined contents.
+        let initial_uniform = ObjectUniform {
+            model: glam::Mat4::IDENTITY.to_cols_array_2d(),
+            tint: [1.0, 1.0, 1.0, 1.0],
+        };
+        let buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("object_uniform"),
-            size: std::mem::size_of::<ObjectUniform>() as u64,
+            contents: bytemuck::bytes_of(&initial_uniform),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
         });
         let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("object_bg"),
