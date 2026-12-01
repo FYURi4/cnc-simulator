@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::editor::update_object_mesh;
 use crate::geometry::*;
 use crate::io::capture_snapshot;
 use crate::types::*;
