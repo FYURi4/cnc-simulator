@@ -238,19 +238,19 @@ impl App {
                                 action = MenuAction::EnterEditor;
                             }
                             ui.add_space(8.0);
-                            ui.label(egui::RichText::new("Открытие существующих проектов доступно через File → Open Project после запуска редактора.").size(12.0).color(egui::Color32::GRAY));
+                            ui.label(egui::RichText::new("Открытие существующих проектов доступно через File → Open Project после запуска редактора.").size(12.0).color(egui::Color32::from_rgb(190, 204, 218)));
                         }
                         MenuPage::FreeRoom => {
                             ui.heading("Free Room");
                             ui.label("Выбор мастерской, производственного сохранения и продолжение самостоятельной работы.");
                             ui.add_space(20.0);
-                            ui.label(egui::RichText::new("Производственный Runtime будет подключён следующим этапом.").color(egui::Color32::GRAY));
+                            ui.label(egui::RichText::new("Производственный Runtime будет подключён следующим этапом.").color(egui::Color32::from_rgb(190, 204, 218)));
                         }
                         MenuPage::Scenarios => {
                             ui.heading("Сценарии");
                             ui.label("Каталог учебных и производственных заданий.");
                             ui.add_space(20.0);
-                            ui.label(egui::RichText::new("Система сценариев будет подключена отдельным этапом.").color(egui::Color32::GRAY));
+                            ui.label(egui::RichText::new("Система сценариев будет подключена отдельным этапом.").color(egui::Color32::from_rgb(190, 204, 218)));
                         }
                         MenuPage::Settings => {
                             ui.heading("Настройки");
