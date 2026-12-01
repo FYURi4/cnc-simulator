@@ -100,32 +100,26 @@ impl App {
         } else {
             path.with_extension("cncproj")
         };
-        let project_name = path
-            .file_stem()
-            .and_then(|name| name.to_str())
-            .unwrap_or("MyWorkshop")
-            .to_owned();
-        let project_root = path.with_extension("");
-        let layout = match ProjectLayout::for_new_project(&project_root, &project_name) {
+        let layout = match ProjectLayout::for_new_map(&path) {
             Ok(layout) => layout,
             Err(error) => {
-                eprintln!("Invalid project location: {error}");
+                eprintln!("Invalid map location: {error}");
                 return false;
             }
         };
         if let Err(error) = layout.create_directories() {
-            eprintln!("Failed to create project structure: {error}");
+            eprintln!("Failed to create workspace structure: {error}");
             return false;
         }
-        let manifest_path = layout.manifest.to_string_lossy().to_string();
-        match save_project(&mut self.scene, &manifest_path, &self.grid_settings) {
+        let map_path = layout.map_file.to_string_lossy().to_string();
+        match save_project(&mut self.scene, &map_path, &self.grid_settings) {
             Ok(()) => {
-                self.current_project_path = Some(manifest_path);
+                self.current_project_path = Some(map_path);
                 self.saved_signature = Some(self.project_signature());
                 true
             }
             Err(error) => {
-                eprintln!("Failed to save project: {error}");
+                eprintln!("Failed to save map: {error}");
                 false
             }
         }
