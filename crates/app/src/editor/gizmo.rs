@@ -166,13 +166,9 @@ pub fn update_gizmo_positions(
             gizmo_rotation * Quat::from_rotation_x(-PI / 2.0),
             gizmo_rotation,
         ];
-        for (handle, rotation) in [
-            gizmo.rotate.x,
-            gizmo.rotate.y,
-            gizmo.rotate.z,
-        ]
-        .into_iter()
-        .zip(rotations)
+        for (handle, rotation) in [gizmo.rotate.x, gizmo.rotate.y, gizmo.rotate.z]
+            .into_iter()
+            .zip(rotations)
         {
             state.set_object_transform(
                 handle,
@@ -190,8 +186,7 @@ pub fn update_gizmo_positions(
             let center = pos + gizmo_rotation * positions[index] * (0.45 * gizmo_scale);
             state.set_object_transform(
                 handle,
-                Mat4::from_translation(center)
-                    * Mat4::from_scale(Vec3::splat(gizmo_scale)),
+                Mat4::from_translation(center) * Mat4::from_scale(Vec3::splat(gizmo_scale)),
             );
         }
     }
