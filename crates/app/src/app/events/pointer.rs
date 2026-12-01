@@ -333,7 +333,7 @@ impl App {
                             if !ctrl {
                                 self.selected_elements.clear();
                             }
-                            if let Some(sel) = self.selected {
+                            if let Some(sel) = self.selected.filter(|_| self.edit_mode == EditMode::Edit) {
                                 if let Some(custom) = self.scene.world.get::<CustomMesh>(sel) {
                                     if let Some(gt) = self.scene.global_matrix(sel) {
                                         let kind =
