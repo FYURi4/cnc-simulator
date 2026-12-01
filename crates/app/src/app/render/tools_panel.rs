@@ -25,18 +25,21 @@ impl App {
                     if edit_m == EditMode::Object {
                         if ui
                             .selectable_label(mode == TransformMode::Translate, "✥")
+                            .on_hover_text("Move (G)")
                             .clicked()
                         {
                             *ui_action = UiAction::SetMode(TransformMode::Translate);
                         }
                         if ui
                             .selectable_label(mode == TransformMode::Rotate, "⟲")
+                            .on_hover_text("Rotate (R)")
                             .clicked()
                         {
                             *ui_action = UiAction::SetMode(TransformMode::Rotate);
                         }
                         if ui
                             .selectable_label(mode == TransformMode::Scale, "⤢")
+                            .on_hover_text("Scale (S)")
                             .clicked()
                         {
                             *ui_action = UiAction::SetMode(TransformMode::Scale);
@@ -63,20 +66,20 @@ impl App {
                         {
                             *ui_sel_m = SelectMode::Face;
                         }
-                        ui.separator();
-                        if ui
-                            .selectable_label(sel_tool == SelectTool::Click, "🖱️")
-                            .on_hover_text("Select Click")
+                    }
+                    ui.separator();
+                    for (tool, icon, tip) in [
+                        (SelectTool::Click, "🖱️", "Select Click"),
+                        (SelectTool::Box, "⬚", "Select Box"),
+                        (SelectTool::Circle, "◯", "Circle Select"),
+                        (SelectTool::Lasso, "⌁", "Lasso Select"),
+                        (SelectTool::Cursor, "⊕", "3D Cursor"),
+                    ] {
+                        if ui.selectable_label(sel_tool == tool, icon)
+                            .on_hover_text(tip)
                             .clicked()
                         {
-                            *ui_sel_tool = SelectTool::Click;
-                        }
-                        if ui
-                            .selectable_label(sel_tool == SelectTool::Box, "⬚")
-                            .on_hover_text("Select Box")
-                            .clicked()
-                        {
-                            *ui_sel_tool = SelectTool::Box;
+                            *ui_sel_tool = tool;
                         }
                     }
                 });
