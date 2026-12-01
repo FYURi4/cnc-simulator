@@ -1,0 +1,180 @@
+use crate::app::{App, AppMode, MenuPage};
+use crate::editor::create_gizmo_objects;
+use crate::io::{build_default_scene, capture_snapshot};
+
+#[derive(Clone, Copy)]
+enum MenuAction {
+    None,
+    Page(MenuPage),
+    EnterEditor,
+    Exit,
+}
+
+impl App {
+    pub(super) fn render_main_menu(&mut self) -> bool {
+        let page = self.menu_page;
+        let mut action = MenuAction::None;
+        let state = self.state.as_mut().expect("renderer initialized before menu");
+        let result = state.render_with_ui(|ctx| {
+            let screen = ctx.screen_rect();
+            let painter = ctx.layer_painter(egui::LayerId::background());
+            painter.rect_filled(screen, 0.0, egui::Color32::from_rgb(15, 20, 28));
+            // Static, lightweight industrial motif. The final branded background
+            // image can replace this artwork without changing menu navigation.
+            let accent = egui::Color32::from_rgb(38, 53, 69);
+            painter.rect_filled(
+                egui::Rect::from_min_size(
+                    egui::pos2(screen.right() - 330.0, screen.top()),
+                    egui::vec2(330.0, screen.height()),
+                ),
+                0.0,
+                egui::Color32::from_rgb(19, 27, 37),
+            );
+            for i in 0..7 {
+                let x = screen.right() - 310.0 + i as f32 * 48.0;
+                painter.line_segment(
+                    [egui::pos2(x, screen.top()), egui::pos2(x, screen.bottom())],
+                    egui::Stroke::new(1.0, accent),
+                );
+            }
+
+            egui::SidePanel::left("main_menu_navigation")
+                .resizable(false)
+                .exact_width(250.0)
+                .frame(egui::Frame::new().fill(egui::Color32::from_rgb(18, 25, 34)).inner_margin(egui::Margin::same(24)))
+                .show(ctx, |ui| {
+                    ui.add_space(24.0);
+                    ui.label(egui::RichText::new("CNC").size(30.0).strong().color(egui::Color32::WHITE));
+                    ui.label(egui::RichText::new("SIMULATOR").size(17.0).strong().color(egui::Color32::from_rgb(143, 169, 193)));
+                    ui.add_space(48.0);
+                    let items = [
+                        (MenuPage::Home, "Главная"),
+                        (MenuPage::Editor, "Редактор"),
+                        (MenuPage::FreeRoom, "Free Room"),
+                        (MenuPage::Scenarios, "Сценарии"),
+                        (MenuPage::Settings, "Настройки"),
+                    ];
+                    for (target, label) in items {
+                        let selected = page == target;
+                        let button = egui::Button::new(
+                            egui::RichText::new(label).size(16.0).color(if selected { egui::Color32::WHITE } else { egui::Color32::from_rgb(177, 190, 204) })
+                        )
+                        .fill(if selected { egui::Color32::from_rgb(48, 67, 87) } else { egui::Color32::TRANSPARENT })
+                        .corner_radius(egui::CornerRadius::same(8))
+                        .min_size(egui::vec2(198.0, 48.0));
+                        if ui.add(button).clicked() {
+                            action = MenuAction::Page(target);
+                        }
+                        ui.add_space(6.0);
+                    }
+                    ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
+                        if ui.add(egui::Button::new("Выход").min_size(egui::vec2(198.0, 42.0))).clicked() {
+                            action = MenuAction::Exit;
+                        }
+                        ui.add_space(8.0);
+                        ui.label(egui::RichText::new("Industrial Simulation Platform").size(10.0).color(egui::Color32::GRAY));
+                        ui.label(egui::RichText::new("CNC Simulator · Development").size(10.0).color(egui::Color32::GRAY));
+                    });
+                });
+
+            egui::CentralPanel::default()
+                .frame(egui::Frame::new().fill(egui::Color32::TRANSPARENT).inner_margin(egui::Margin::same(42)))
+                .show(ctx, |ui| {
+                    ui.add_space(36.0);
+                    match page {
+                        MenuPage::Home => {
+                            ui.label(egui::RichText::new("INDUSTRIAL WORKSPACE").size(12.0).strong().color(egui::Color32::from_rgb(126, 164, 196)));
+                            ui.add_space(12.0);
+                            ui.label(egui::RichText::new("Добро пожаловать").size(36.0).strong().color(egui::Color32::WHITE));
+                            ui.add_space(8.0);
+                            ui.label(egui::RichText::new("Создавайте производственные пространства, управляйте станками и проверяйте управляющие программы.").size(16.0).color(egui::Color32::from_rgb(181, 194, 207)));
+                            ui.add_space(34.0);
+                            ui.group(|ui| {
+                                ui.set_min_width(420.0);
+                                ui.set_min_height(118.0);
+                                ui.add_space(8.0);
+                                ui.label(egui::RichText::new("Начать работу").size(20.0).strong());
+                                ui.add_space(12.0);
+                                if ui.add_sized([250.0, 46.0], egui::Button::new("Открыть редактор")).clicked() {
+                                    action = MenuAction::Page(MenuPage::Editor);
+                                }
+                            });
+                            ui.add_space(16.0);
+                            ui.label(egui::RichText::new("Последняя сессия").size(14.0).strong().color(egui::Color32::from_rgb(145, 164, 183)));
+                            ui.label(egui::RichText::new("Пока нет сохранённых сессий").color(egui::Color32::GRAY));
+                        }
+                        MenuPage::Editor => {
+                            ui.label(egui::RichText::new("EDITOR").size(12.0).strong().color(egui::Color32::from_rgb(126, 164, 196)));
+                            ui.add_space(12.0);
+                            ui.heading("Редактор карт");
+                            ui.label("Создавайте новые карты или открывайте существующие файлы .cncproj.");
+                            ui.add_space(24.0);
+                            if ui.add_sized([260.0, 48.0], egui::Button::new("Создать новую карту")).clicked() {
+                                action = MenuAction::EnterEditor;
+                            }
+                            ui.add_space(8.0);
+                            ui.label(egui::RichText::new("Открытие существующих карт доступно через File → Open Project после запуска редактора.").size(12.0).color(egui::Color32::GRAY));
+                        }
+                        MenuPage::FreeRoom => {
+                            ui.heading("Free Room");
+                            ui.label("Выбор мастерской, производственного сохранения и продолжение самостоятельной работы.");
+                            ui.add_space(20.0);
+                            ui.label(egui::RichText::new("Производственный Runtime будет подключён следующим этапом.").color(egui::Color32::GRAY));
+                        }
+                        MenuPage::Scenarios => {
+                            ui.heading("Сценарии");
+                            ui.label("Каталог учебных и производственных заданий.");
+                            ui.add_space(20.0);
+                            ui.label(egui::RichText::new("Система сценариев будет подключена отдельным этапом.").color(egui::Color32::GRAY));
+                        }
+                        MenuPage::Settings => {
+                            ui.heading("Настройки");
+                            ui.label("Глобальные настройки приложения.");
+                            ui.add_space(20.0);
+                            ui.label("Графика");
+                            ui.label("Разрешение и вертикальная синхронизация — следующий этап настройки.");
+                            ui.add_space(12.0);
+                            ui.label("Управление");
+                            ui.label("Назначение клавиш и чувствительность камеры.");
+                            ui.add_space(12.0);
+                            ui.label("Интерфейс");
+                            ui.label("Язык и масштаб интерфейса.");
+                        }
+                    }
+                });
+            None
+        });
+        if let Err(error) = result {
+            eprintln!("Main menu render failed: {error:#}");
+            return false;
+        }
+
+        match action {
+            MenuAction::None => {}
+            MenuAction::Page(page) => self.menu_page = page,
+            MenuAction::Exit => self.should_exit = true,
+            MenuAction::EnterEditor => self.enter_editor(),
+        }
+        if let Some(window) = &self.window {
+            window.set_title("CNC Simulator");
+        }
+        true
+    }
+
+    fn enter_editor(&mut self) {
+        let Some(state) = self.state.as_mut() else {
+            return;
+        };
+        let (grid, cursor) = build_default_scene(state, &mut self.scene, &mut self.render_map);
+        self.grid_entity = Some(grid);
+        self.cursor_entity = Some(cursor);
+        self.gizmo = Some(create_gizmo_objects(state));
+        self.history.record(capture_snapshot(&mut self.scene));
+        self.saved_signature = Some(self.project_signature());
+        self.mode = AppMode::Editor;
+        if let Some(window) = &self.window {
+            window.set_title("CNC Simulator — Editor");
+            window.request_redraw();
+        }
+    }
+}
