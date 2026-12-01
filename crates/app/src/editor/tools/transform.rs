@@ -525,7 +525,9 @@ impl App {
                         {
                             mesh.vertices.clone_from(vertices);
                             for index in &operation.selected_indices {
-                                let Some(vertex) = mesh.vertices.get_mut(*index) else { continue; };
+                                let Some(vertex) = mesh.vertices.get_mut(*index) else {
+                                    continue;
+                                };
                                 let world = matrix.transform_point3(vertices[*index]);
                                 *vertex = inverse.transform_point3(
                                     operation.pivot_world
@@ -576,7 +578,9 @@ impl App {
                         {
                             mesh.vertices.clone_from(vertices);
                             for index in &operation.selected_indices {
-                                let Some(vertex) = mesh.vertices.get_mut(*index) else { continue; };
+                                let Some(vertex) = mesh.vertices.get_mut(*index) else {
+                                    continue;
+                                };
                                 let world = matrix.transform_point3(vertices[*index]);
                                 let offset = world - operation.pivot_world;
                                 let scaled = if axis == Vec3::ZERO {
