@@ -326,7 +326,11 @@ impl App {
                     ui.separator();
                     ui.add_space(28.0);
 
+                    // Every page card spans the full content column, keeping
+                    // identical outer margins on Editor, Free Room, Scenarios,
+                    // Settings and About instead of shrinking to its contents.
                     let section_card = |ui: &mut egui::Ui, add: &mut dyn FnMut(&mut egui::Ui)| {
+                        let outer_width = ui.available_width();
                         egui::Frame::new()
                             .fill(egui::Color32::from_rgba_unmultiplied(18, 28, 39, 238))
                             .stroke(egui::Stroke::new(
@@ -335,7 +339,10 @@ impl App {
                             ))
                             .corner_radius(egui::CornerRadius::same(9))
                             .inner_margin(egui::Margin::same(22))
-                            .show(ui, |ui| add(ui));
+                            .show(ui, |ui| {
+                                ui.set_min_width((outer_width - 44.0).max(0.0));
+                                add(ui);
+                            });
                     };
 
                     match page {
