@@ -55,6 +55,10 @@ impl App {
                         ui.close();
                     }
                     ui.separator();
+                    if ui.button("Return to Main Menu").clicked() {
+                        *ui_action = UiAction::ReturnToMenu;
+                        ui.close();
+                    }
                     if ui.button("Close Project").clicked() {
                         *ui_action = UiAction::CloseProject;
                         ui.close();
