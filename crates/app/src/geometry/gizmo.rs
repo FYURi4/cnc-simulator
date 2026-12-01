@@ -68,3 +68,33 @@ pub fn pick_gizmo_ring(
     }
     best.map(|(i, _)| i)
 }
+
+pub fn pick_gizmo_scale(
+    ray_o: Vec3,
+    ray_d: Vec3,
+    world_pos: Vec3,
+    scale: f32,
+    gizmo_rotation: Quat,
+) -> Option<usize> {
+    let half = 0.075 * scale.max(1e-6);
+    let mut best: Option<(usize, f32)> = None;
+    for i in 0..3 {
+        let axis = match i {
+            0 => Vec3::X,
+            1 => Vec3::Y,
+            _ => Vec3::Z,
+        };
+        let center = world_pos + gizmo_rotation * axis * (0.65 * scale);
+        if let Some(t) = ray_aabb(
+            ray_o,
+            ray_d,
+            center - Vec3::splat(half),
+            center + Vec3::splat(half),
+        ) {
+            if best.is_none_or(|(_, best_t)| t < best_t) {
+                best = Some((i, t));
+            }
+        }
+    }
+    best.map(|(axis, _)| axis)
+}

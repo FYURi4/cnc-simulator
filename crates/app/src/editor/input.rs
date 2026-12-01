@@ -93,11 +93,31 @@ pub fn handle_lmb_press(
         } else {
             glam::Quat::IDENTITY
         };
-        let axis_idx = match mode {
-            TransformMode::Rotate => {
-                pick_gizmo_ring(ray_o, ray_d, gizmo_pos, gizmo_scale, gizmo_rotation)
+        let (axis_idx, drag_mode) = match mode {
+            TransformMode::Rotate => (
+                pick_gizmo_ring(ray_o, ray_d, gizmo_pos, gizmo_scale, gizmo_rotation),
+                TransformMode::Rotate,
+            ),
+            TransformMode::Transform => {
+                if let Some(index) =
+                    pick_gizmo_ring(ray_o, ray_d, gizmo_pos, gizmo_scale, gizmo_rotation)
+                {
+                    (Some(index), TransformMode::Rotate)
+                } else if let Some(index) =
+                    pick_gizmo_scale(ray_o, ray_d, gizmo_pos, gizmo_scale, gizmo_rotation)
+                {
+                    (Some(index), TransformMode::Scale)
+                } else {
+                    (
+                        pick_gizmo(ray_o, ray_d, gizmo_pos, gizmo_scale, gizmo_rotation),
+                        TransformMode::Translate,
+                    )
+                }
             }
-            _ => pick_gizmo(ray_o, ray_d, gizmo_pos, gizmo_scale, gizmo_rotation),
+            _ => (
+                pick_gizmo(ray_o, ray_d, gizmo_pos, gizmo_scale, gizmo_rotation),
+                mode,
+            ),
         };
         if let Some(idx) = axis_idx {
             let local_axis = match idx {
@@ -139,7 +159,7 @@ pub fn handle_lmb_press(
 
             *drag = Some(DragState {
                 entity: sel,
-                mode,
+                mode: drag_mode,
                 axis,
                 axis_index: idx,
                 start_world_pos: gizmo_pos,

@@ -33,11 +33,7 @@ pub fn update_edit_handles(
     };
 
     while edit_handles.len() < required_count {
-        let idx = state.add_object(
-            Mesh::sphere_solid(&state.device),
-            ObjectKind::Gizmo,
-            None,
-        );
+        let idx = state.add_object(Mesh::sphere_solid(&state.device), ObjectKind::Gizmo, None);
         state.set_object_tint(idx, [0.0, 1.0, 1.0, 1.0]);
         edit_handles.push(idx);
     }

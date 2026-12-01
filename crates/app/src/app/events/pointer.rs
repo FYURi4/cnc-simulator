@@ -1,4 +1,37 @@
 use crate::app::App;
+
+fn selection_contains(
+    point: Vec2,
+    start: Vec2,
+    end: Vec2,
+    tool: SelectTool,
+    path: &[Vec2],
+) -> bool {
+    match tool {
+        SelectTool::Circle => (point - start).length_squared() <= (end - start).length_squared(),
+        SelectTool::Lasso if path.len() >= 3 => {
+            let mut inside = false;
+            let mut j = path.len() - 1;
+            for i in 0..path.len() {
+                let a = path[i];
+                let b = path[j];
+                let crosses = (a.y > point.y) != (b.y > point.y)
+                    && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x;
+                if crosses {
+                    inside = !inside;
+                }
+                j = i;
+            }
+            inside
+        }
+        _ => {
+            let min = start.min(end);
+            let max = start.max(end);
+            point.x >= min.x && point.x <= max.x && point.y >= min.y && point.y <= max.y
+        }
+    }
+}
+
 use crate::editor::*;
 use crate::geometry::*;
 use crate::io::*;
@@ -54,6 +87,15 @@ impl App {
         if self.input.lmb_down {
             if self.drag_start.is_some() {
                 self.drag_end = Some(new_pos);
+                if self.select_tool == SelectTool::Lasso {
+                    let should_add = self
+                        .selection_path
+                        .last()
+                        .is_none_or(|last| (*last - new_pos).length_squared() >= 9.0);
+                    if should_add {
+                        self.selection_path.push(new_pos);
+                    }
+                }
             } else if let Some(drag) = self.drag.clone() {
                 let d = new_pos - drag.start_mouse_screen;
                 if d.length_squared() > 4.0 {
@@ -127,6 +169,7 @@ impl App {
                     }
                 } else {
                     match drag.mode {
+                        TransformMode::Transform => {}
                         TransformMode::Translate => {
                             let len_sq = drag.screen_axis_dir.length_squared();
                             if len_sq > 1.0 {
@@ -231,9 +274,37 @@ impl App {
                     self.input.lmb_down = true;
                     self.drag_moved = false;
 
-                    if self.edit_mode == EditMode::Edit && self.select_tool == SelectTool::Box {
+                    if matches!(
+                        self.select_tool,
+                        SelectTool::Box | SelectTool::Circle | SelectTool::Lasso
+                    ) {
                         self.drag_start = Some(self.input.cursor_pos);
                         self.drag_end = Some(self.input.cursor_pos);
+                        self.selection_path.clear();
+                        if self.select_tool == SelectTool::Lasso {
+                            self.selection_path.push(self.input.cursor_pos);
+                        }
+                    } else if self.select_tool == SelectTool::Cursor {
+                        let (ray_o, ray_d) = ray_from_screen(
+                            &self.state.as_ref().unwrap().camera,
+                            self.input.cursor_pos,
+                            self.viewport_size,
+                        );
+                        if ray_d.y.abs() > 1e-6 {
+                            let t = -ray_o.y / ray_d.y;
+                            if t > 0.0 {
+                                let hit = ray_o + ray_d * t;
+                                if let Some(cursor) = self.cursor_entity {
+                                    if let Some(mut transform) =
+                                        self.scene.world.get_mut::<Transform>(cursor)
+                                    {
+                                        transform.translation = hit;
+                                    }
+                                    let snapshot = capture_snapshot(&mut self.scene);
+                                    self.history.record(snapshot);
+                                }
+                            }
+                        }
                     } else {
                         // An active transform remains a preview until Enter is pressed.
                         // Do not let a mouse click silently commit it.
@@ -260,16 +331,24 @@ impl App {
                     self.input.lmb_down = false;
                     if let Some(start) = self.drag_start.take() {
                         if let Some(end) = self.drag_end.take() {
-                            let min_x = start.x.min(end.x);
-                            let max_x = start.x.max(end.x);
-                            let min_y = start.y.min(end.y);
-                            let max_y = start.y.max(end.y);
+                            if self.select_tool == SelectTool::Lasso
+                                && self
+                                    .selection_path
+                                    .last()
+                                    .is_none_or(|last| (*last - end).length_squared() > 0.1)
+                            {
+                                self.selection_path.push(end);
+                            }
+                            let selection_path = self.selection_path.clone();
+                            let selection_tool = self.select_tool;
                             let ctrl = self.input.keys.contains(&KeyCode::ControlLeft)
                                 || self.input.keys.contains(&KeyCode::ShiftLeft);
                             if !ctrl {
                                 self.selected_elements.clear();
                             }
-                            if let Some(sel) = self.selected {
+                            if let Some(sel) =
+                                self.selected.filter(|_| self.edit_mode == EditMode::Edit)
+                            {
                                 if let Some(custom) = self.scene.world.get::<CustomMesh>(sel) {
                                     if let Some(gt) = self.scene.global_matrix(sel) {
                                         let kind =
@@ -285,11 +364,13 @@ impl App {
                                                         self.viewport_size,
                                                         world_v,
                                                     );
-                                                    if screen_v.x >= min_x
-                                                        && screen_v.x <= max_x
-                                                        && screen_v.y >= min_y
-                                                        && screen_v.y <= max_y
-                                                    {
+                                                    if selection_contains(
+                                                        screen_v,
+                                                        start,
+                                                        end,
+                                                        selection_tool,
+                                                        &selection_path,
+                                                    ) {
                                                         self.selected_elements
                                                             .push(Selection::Vertex(i));
                                                     }
@@ -307,11 +388,13 @@ impl App {
                                                         self.viewport_size,
                                                         mid,
                                                     );
-                                                    if screen_mid.x >= min_x
-                                                        && screen_mid.x <= max_x
-                                                        && screen_mid.y >= min_y
-                                                        && screen_mid.y <= max_y
-                                                    {
+                                                    if selection_contains(
+                                                        screen_mid,
+                                                        start,
+                                                        end,
+                                                        selection_tool,
+                                                        &selection_path,
+                                                    ) {
                                                         self.selected_elements
                                                             .push(Selection::Edge(a, b));
                                                     }
@@ -330,11 +413,13 @@ impl App {
                                                         self.viewport_size,
                                                         world_center,
                                                     );
-                                                    if screen_center.x >= min_x
-                                                        && screen_center.x <= max_x
-                                                        && screen_center.y >= min_y
-                                                        && screen_center.y <= max_y
-                                                    {
+                                                    if selection_contains(
+                                                        screen_center,
+                                                        start,
+                                                        end,
+                                                        selection_tool,
+                                                        &selection_path,
+                                                    ) {
                                                         self.selected_elements
                                                             .push(Selection::Face(face));
                                                     }
@@ -350,8 +435,45 @@ impl App {
                                         );
                                     }
                                 }
+                            } else if self.edit_mode == EditMode::Object {
+                                let state = self.state.as_mut().unwrap();
+                                let mut best: Option<(bevy_ecs::prelude::Entity, f32)> = None;
+                                for (entity, _) in &self.render_map {
+                                    if Some(*entity) == self.grid_entity
+                                        || Some(*entity) == self.cursor_entity
+                                        || self.scene.world.get::<Locked>(*entity).is_some()
+                                    {
+                                        continue;
+                                    }
+                                    let Some(matrix) = self.scene.global_matrix(*entity) else {
+                                        continue;
+                                    };
+                                    let world = matrix.w_axis.truncate();
+                                    let screen =
+                                        world_to_screen(&state.camera, self.viewport_size, world);
+                                    if selection_contains(
+                                        screen,
+                                        start,
+                                        end,
+                                        selection_tool,
+                                        &selection_path,
+                                    ) {
+                                        let depth =
+                                            (world - state.camera.position).length_squared();
+                                        if best.is_none_or(|(_, best_depth)| depth < best_depth) {
+                                            best = Some((*entity, depth));
+                                        }
+                                    }
+                                }
+                                let old = self.selected;
+                                self.selected = best.map(|(entity, _)| entity);
+                                set_selection(state, &self.render_map, old, self.selected);
+                                if old != self.selected {
+                                    self.selected_elements.clear();
+                                }
                             }
                         }
+                        self.selection_path.clear();
                     } else {
                         if self.drag_moved && self.drag.is_some() {
                             let snap = capture_snapshot(&mut self.scene);

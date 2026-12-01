@@ -32,6 +32,7 @@ pub enum TransformMode {
     Translate,
     Rotate,
     Scale,
+    Transform,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
@@ -89,6 +90,9 @@ pub enum SelectMode {
 pub enum SelectTool {
     Click,
     Box,
+    Circle,
+    Lasso,
+    Cursor,
 }
 
 #[derive(Clone, Debug, PartialEq)]

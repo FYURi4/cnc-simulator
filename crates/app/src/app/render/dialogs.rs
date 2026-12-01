@@ -1,5 +1,5 @@
 use crate::app::App;
-use crate::types::UiAction;
+use crate::types::{SelectTool, UiAction};
 use glam::Vec2;
 
 impl App {
@@ -21,27 +21,50 @@ impl App {
         color_picker_hex: &mut String,
         grid_color: &mut [f32; 4],
         pending_operation: bool,
+        select_tool: SelectTool,
+        selection_path: &[Vec2],
+        viewport_origin: Vec2,
+        pixels_per_point: f32,
     ) {
         if let (Some(start), Some(end)) = (drag_start, drag_end) {
-            let rect =
-                egui::Rect::from_two_pos(egui::pos2(start.x, start.y), egui::pos2(end.x, end.y));
-            egui::Area::new(egui::Id::new("box_select"))
-                .fixed_pos(rect.min)
-                .show(ctx, |ui| {
-                    let painter = ui.painter();
-                    let r = egui::Rect::from_min_size(egui::Pos2::ZERO, rect.size());
+            let painter = ctx.layer_painter(egui::LayerId::new(
+                egui::Order::Foreground,
+                egui::Id::new("selection_preview"),
+            ));
+            let to_screen = |point: Vec2| {
+                let p = (point + viewport_origin) / pixels_per_point.max(1e-6);
+                egui::pos2(p.x, p.y)
+            };
+            match select_tool {
+                SelectTool::Circle => {
+                    painter.circle_stroke(
+                        to_screen(start),
+                        (end - start).length() / pixels_per_point.max(1e-6),
+                        egui::Stroke::new(1.5, egui::Color32::WHITE),
+                    );
+                }
+                SelectTool::Lasso if selection_path.len() > 1 => {
+                    let points: Vec<_> = selection_path.iter().map(to_screen).collect();
+                    painter.add(egui::Shape::line(
+                        points,
+                        egui::Stroke::new(1.5, egui::Color32::WHITE),
+                    ));
+                }
+                _ => {
+                    let rect = egui::Rect::from_two_pos(to_screen(start), to_screen(end));
                     painter.rect_filled(
-                        r,
+                        rect,
                         0.0,
-                        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 50),
+                        egui::Color32::from_rgba_unmultiplied(90, 150, 255, 35),
                     );
                     painter.rect_stroke(
-                        r,
+                        rect,
                         0.0,
-                        egui::Stroke::new(1.0_f32, egui::Color32::WHITE),
+                        egui::Stroke::new(1.0, egui::Color32::WHITE),
                         egui::StrokeKind::Outside,
                     );
-                });
+                }
+            }
         }
 
         if *delete_confirm {
