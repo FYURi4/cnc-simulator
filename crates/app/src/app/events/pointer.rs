@@ -163,6 +163,7 @@ impl App {
                     }
                 } else {
                     match drag.mode {
+                        TransformMode::Transform => {},
                         TransformMode::Translate => {
                             let len_sq = drag.screen_axis_dir.length_squared();
                             if len_sq > 1.0 {
