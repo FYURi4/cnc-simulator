@@ -2,55 +2,79 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 pub const PROJECT_FORMAT: &str = "cnc-simulator-project";
-pub const PROJECT_VERSION: u32 = 2;
-pub const MAP_FORMAT: &str = "cnc-simulator-map";
-pub const MAP_VERSION: u32 = 1;
+pub const PROJECT_VERSION: u32 = 1;
 pub const ASSET_REGISTRY_VERSION: u32 = 1;
 
 #[derive(Clone, Debug)]
 pub struct ProjectLayout {
     pub root: PathBuf,
-    pub manifest: PathBuf,
     pub maps: PathBuf,
+    pub map_file: PathBuf,
     pub assets: PathBuf,
     pub config: PathBuf,
     pub cache: PathBuf,
 }
 
 impl ProjectLayout {
-    pub fn from_manifest(manifest: impl AsRef<Path>) -> Result<Self> {
-        let manifest = manifest.as_ref().to_path_buf();
-        let root = manifest
+    /// Resolve the shared workspace from a map stored in its Maps directory.
+    pub fn from_map_file(map_file: impl AsRef<Path>) -> Result<Self> {
+        let map_file = map_file.as_ref().to_path_buf();
+        let parent = map_file
             .parent()
-            .context("Project manifest must be inside a project directory")?
-            .to_path_buf();
-        Ok(Self::at_root(root, manifest))
+            .context("Map file must be inside a directory")?;
+        let root = if parent.file_name().and_then(|name| name.to_str()) == Some("Maps") {
+            parent
+                .parent()
+                .context("Maps directory must be inside a workspace")?
+                .to_path_buf()
+        } else {
+            parent.to_path_buf()
+        };
+        Ok(Self::at_root(root, map_file))
     }
 
-    pub fn for_new_project(root: impl AsRef<Path>, project_name: &str) -> Result<Self> {
-        validate_name(project_name)?;
-        let root = root.as_ref().to_path_buf();
-        let manifest = root.join(format!("{project_name}.cncproj"));
-        Ok(Self::at_root(root, manifest))
+    /// Save As accepts a map filename. If the selected location is already a
+    /// Maps directory, keep it; otherwise create a workspace named after the map.
+    pub fn for_new_map(selected_path: impl AsRef<Path>) -> Result<Self> {
+        let selected_path = selected_path.as_ref();
+        let map_name = selected_path
+            .file_stem()
+            .and_then(|name| name.to_str())
+            .context("Map filename must contain a valid name")?;
+        validate_name(map_name)?;
+
+        let parent = selected_path
+            .parent()
+            .context("Map must be saved inside a workspace")?;
+        if parent.file_name().and_then(|name| name.to_str()) == Some("Maps") {
+            let root = parent
+                .parent()
+                .context("Maps directory must be inside a workspace")?
+                .to_path_buf();
+            Ok(Self::at_root(root, selected_path.to_path_buf()))
+        } else {
+            let root = selected_path.with_extension("");
+            let map_file = root.join("Maps").join(format!("{map_name}.cncproj"));
+            Ok(Self::at_root(root, map_file))
+        }
     }
 
-    fn at_root(root: PathBuf, manifest: PathBuf) -> Self {
+    fn at_root(root: PathBuf, map_file: PathBuf) -> Self {
         Self {
             maps: root.join("Maps"),
             assets: root.join("Assets"),
             config: root.join("Config"),
             cache: root.join("Cache"),
             root,
-            manifest,
+            map_file,
         }
     }
 
     pub fn create_directories(&self) -> Result<()> {
         for directory in [
-            self.maps.join("MainWorkshop"),
+            self.maps.clone(),
             self.assets.join("Models"),
             self.assets.join("Textures"),
             self.assets.join("Materials"),
@@ -63,31 +87,32 @@ impl ProjectLayout {
             self.cache.clone(),
         ] {
             fs::create_dir_all(&directory)
-                .with_context(|| format!("Failed to create project directory {}", directory.display()))?;
+                .with_context(|| format!("Failed to create workspace directory {}", directory.display()))?;
         }
 
         let registry_path = self.assets.join("asset_registry.json");
         if !registry_path.exists() {
-            let registry = AssetRegistry::default();
-            fs::write(&registry_path, serde_json::to_vec_pretty(&registry)?)?;
+            fs::write(&registry_path, serde_json::to_vec_pretty(&AssetRegistry::default())?)?;
         }
 
         let settings_path = self.config.join("project.json");
         if !settings_path.exists() {
-            let settings = ProjectSettings::default();
-            fs::write(&settings_path, serde_json::to_vec_pretty(&settings)?)?;
+            fs::write(&settings_path, serde_json::to_vec_pretty(&ProjectSettings::default())?)?;
         }
         Ok(())
     }
 
-    pub fn map_file(&self, relative_path: &str) -> Result<PathBuf> {
+    pub fn resolve_map_path(&self, relative_path: &str) -> Result<PathBuf> {
         let relative = Path::new(relative_path);
         if relative.is_absolute()
             || relative.components().any(|component| {
-                matches!(component, Component::ParentDir | Component::RootDir | Component::Prefix(_))
+                matches!(
+                    component,
+                    Component::ParentDir | Component::RootDir | Component::Prefix(_)
+                )
             })
         {
-            anyhow::bail!("Map path must be a safe project-relative path");
+            anyhow::bail!("Map path must be a safe workspace-relative path");
         }
         Ok(self.root.join(relative))
     }
@@ -98,52 +123,19 @@ pub fn validate_name(name: &str) -> Result<()> {
     if trimmed.is_empty()
         || trimmed == "."
         || trimmed == ".."
-        || trimmed.chars().any(|ch| matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*'))
+        || trimmed.chars().any(|ch| {
+            matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\\\' | '|' | '?' | '*')
+        })
     {
-        anyhow::bail!("Project and map names must be valid folder names");
+        anyhow::bail!("Map names must be valid file and folder names");
     }
     Ok(())
-}
-
-pub fn new_stable_id(prefix: &str) -> String {
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    format!("{prefix}_{timestamp:032x}")
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-pub struct ProjectManifest {
-    pub format: String,
-    pub version: u32,
-    pub project_id: String,
-    pub name: String,
-    pub active_map_id: String,
-    pub maps: Vec<MapReference>,
-    pub grid_settings: crate::types::GridSettings,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct MapReference {
-    pub id: String,
-    pub name: String,
-    pub path: String,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-pub struct MapFile {
-    pub format: String,
-    pub version: u32,
-    pub id: String,
-    pub name: String,
-    pub scene: crate::types::SavedScene,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ProjectSettings {
     pub version: u32,
-    pub default_map_id: String,
+    pub default_map: String,
     pub units: String,
 }
 
@@ -151,7 +143,7 @@ impl Default for ProjectSettings {
     fn default() -> Self {
         Self {
             version: 1,
-            default_map_id: "main_workshop".to_owned(),
+            default_map: "MainWorkshop.cncproj".to_owned(),
             units: "mm".to_owned(),
         }
     }
