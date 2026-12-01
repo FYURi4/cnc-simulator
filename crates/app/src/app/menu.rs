@@ -454,17 +454,26 @@ impl App {
                                         .color(egui::Color32::from_rgb(165, 182, 198)),
                                 );
                                 ui.add_space(18.0);
-                                let button = egui::Button::new(
-                                    egui::RichText::new("Создать новый проект  →")
-                                        .size(13.0)
-                                        .strong()
-                                        .color(egui::Color32::WHITE),
-                                )
-                                .fill(egui::Color32::from_rgb(35, 112, 157))
-                                .corner_radius(egui::CornerRadius::same(6));
-                                if ui.add_sized([245.0, 44.0], button).clicked() {
-                                    action = MenuAction::EnterEditor;
-                                }
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        let button = egui::Button::new(
+                                            egui::RichText::new("Создать новый проект  →")
+                                                .size(13.0)
+                                                .strong()
+                                                .color(egui::Color32::WHITE),
+                                        )
+                                        .fill(egui::Color32::from_rgb(35, 112, 157))
+                                        .stroke(egui::Stroke::new(
+                                            1.0,
+                                            egui::Color32::from_rgb(73, 151, 193),
+                                        ))
+                                        .corner_radius(egui::CornerRadius::same(6));
+                                        if ui.add_sized([245.0, 44.0], button).clicked() {
+                                            action = MenuAction::EnterEditor;
+                                        }
+                                    },
+                                );
                             });
                             ui.add_space(16.0);
                             ui.label(
