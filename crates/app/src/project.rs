@@ -124,7 +124,7 @@ pub fn validate_name(name: &str) -> Result<()> {
         || trimmed == "."
         || trimmed == ".."
         || trimmed.chars().any(|ch| {
-            matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\\\' | '|' | '?' | '*')
+            matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
         })
     {
         anyhow::bail!("Map names must be valid file and folder names");
