@@ -23,24 +23,30 @@ impl App {
         pending_operation: bool,
         select_tool: SelectTool,
         selection_path: &[Vec2],
+        viewport_origin: Vec2,
+        pixels_per_point: f32,
     ) {
         if let (Some(start), Some(end)) = (drag_start, drag_end) {
             let painter = ctx.layer_painter(egui::LayerId::new(
                 egui::Order::Foreground,
                 egui::Id::new("selection_preview"),
             ));
+            let to_screen = |point: Vec2| {
+                let p = (point + viewport_origin) / pixels_per_point.max(1e-6);
+                egui::pos2(p.x, p.y)
+            };
             match select_tool {
                 SelectTool::Circle => {
                     painter.circle_stroke(
-                        egui::pos2(start.x, start.y),
-                        (end - start).length(),
+                        to_screen(start),
+                        (end - start).length() / pixels_per_point.max(1e-6),
                         egui::Stroke::new(1.5, egui::Color32::WHITE),
                     );
                 }
                 SelectTool::Lasso if selection_path.len() > 1 => {
                     let points: Vec<_> = selection_path
                         .iter()
-                        .map(|point| egui::pos2(point.x, point.y))
+                        .map(to_screen)
                         .collect();
                     painter.add(egui::Shape::line(
                         points,
@@ -48,10 +54,7 @@ impl App {
                     ));
                 }
                 _ => {
-                    let rect = egui::Rect::from_two_pos(
-                        egui::pos2(start.x, start.y),
-                        egui::pos2(end.x, end.y),
-                    );
+                    let rect = egui::Rect::from_two_pos(to_screen(start), to_screen(end));
                     painter.rect_filled(
                         rect,
                         0.0,
