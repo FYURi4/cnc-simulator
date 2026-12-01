@@ -49,13 +49,25 @@ impl App {
             * start_rotation
     }
 
+
+    fn refresh_edit_transform_mesh(&mut self, entity: bevy_ecs::prelude::Entity) {
+        if let (Some(state), Some(_)) = (self.state.as_mut(), self.scene.world.get::<CustomMesh>(entity)) {
+            update_object_mesh(state, &self.scene, &self.render_map, entity, &self.selected_elements);
+        }
+    }
+
     pub(crate) fn apply_numeric_transform(&mut self) {
         let Some(op) = self.transform_operation.clone() else {
             return;
         };
 
         let Some(value) = op.numeric_value else {
-            if let Some(mut t) = self.scene.world.get_mut::<Transform>(op.entity) {
+            if let Some(vertices) = &op.edit_start_vertices {
+                if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(op.entity) {
+                    mesh.vertices.clone_from(vertices);
+                }
+                self.refresh_edit_transform_mesh(op.entity);
+            } else if let Some(mut t) = self.scene.world.get_mut::<Transform>(op.entity) {
                 t.translation = op.start_translation;
                 t.rotation = op.start_rotation;
                 t.scale = op.start_scale;
@@ -91,6 +103,7 @@ impl App {
                             }
                         }
                     }
+                    self.refresh_edit_transform_mesh(op.entity);
                     return;
                 }
 
@@ -199,6 +212,7 @@ impl App {
                             }
                         }
                     }
+                    self.refresh_edit_transform_mesh(op.entity);
                     return;
                 }
 
@@ -334,13 +348,14 @@ impl App {
         let Some(op) = self.transform_operation.take() else {
             return false;
         };
-        let changed = if let Some(t) = self.scene.world.get::<Transform>(op.entity) {
+        let changed = if let Some(vertices) = &op.edit_start_vertices {
+            self.scene.world.get::<CustomMesh>(op.entity)
+                .is_some_and(|mesh| mesh.vertices != *vertices)
+        } else if let Some(t) = self.scene.world.get::<Transform>(op.entity) {
             t.translation != op.start_translation
                 || t.rotation != op.start_rotation
                 || t.scale != op.start_scale
-        } else {
-            false
-        };
+        } else { false };
         if changed {
             self.history.record(capture_snapshot(&mut self.scene));
             println!("Transform confirmed ({})", label);
@@ -352,7 +367,12 @@ impl App {
         let Some(op) = self.transform_operation.take() else {
             return false;
         };
-        if let Some(mut t) = self.scene.world.get_mut::<Transform>(op.entity) {
+        if let Some(vertices) = &op.edit_start_vertices {
+            if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(op.entity) {
+                mesh.vertices.clone_from(vertices);
+            }
+            self.refresh_edit_transform_mesh(op.entity);
+        } else if let Some(mut t) = self.scene.world.get_mut::<Transform>(op.entity) {
             t.translation = op.start_translation;
             t.rotation = op.start_rotation;
             t.scale = op.start_scale;
