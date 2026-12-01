@@ -136,8 +136,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     // At shallow camera angles the ground-plane intersection is farther away.
     // Extend the fade range proportionally to the ray's grazing angle so the
     // grid does not vanish merely because the user lowers the camera.
-    let view_direction = normalize(in.world_pos - camera.eye);
-    let grazing_factor = max(abs(view_direction.y), 0.05);
+    let view_delta = in.world_pos - camera.eye;
+    let view_distance = max(length(view_delta), 0.0001);
+    let grazing_factor = max(abs(view_delta.y) / view_distance, 0.05);
     let adaptive_extent = camera.grid_extent / grazing_factor;
     let dist = length(in.world_pos.xz);
     let fade_start = adaptive_extent * 0.6;
