@@ -84,7 +84,7 @@ pub fn pick_gizmo_scale(
             1 => Vec3::Y,
             _ => Vec3::Z,
         };
-        let center = world_pos + gizmo_rotation * axis * (0.45 * scale);
+        let center = world_pos + gizmo_rotation * axis * (0.65 * scale);
         if let Some(t) = ray_aabb(
             ray_o,
             ray_d,
