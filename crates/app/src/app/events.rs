@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::editor::create_gizmo_objects;
 use crate::io::{build_default_scene, capture_snapshot};
+use crate::project::ProjectLayout;
 use engine_render::state::State;
 use glam::Vec2;
 use std::sync::Arc;
@@ -22,6 +23,12 @@ impl ApplicationHandler for App {
         event_loop.set_control_flow(ControlFlow::Wait);
 
         if self.window.is_none() {
+            if let Err(error) = ProjectLayout::default_workspace()
+                .and_then(|workspace| workspace.create_directories())
+            {
+                eprintln!("Failed to initialize the default workspace: {error}");
+            }
+
             let window = Arc::new(
                 event_loop
                     .create_window(

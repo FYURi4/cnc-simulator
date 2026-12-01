@@ -1,6 +1,7 @@
 use crate::app::App;
 use crate::editor::*;
 use crate::io::*;
+use crate::project::ProjectLayout;
 use crate::types::*;
 use engine_core::{Parent, Transform};
 use engine_render::mesh::MeshKind;
@@ -83,12 +84,16 @@ impl App {
         let mut dialog = rfd::FileDialog::new()
             .add_filter("CNC Simulator Project", &["cncproj"])
             .set_file_name("Untitled.cncproj");
-        if let Some(documents) = std::env::var_os("USERPROFILE")
-            .map(std::path::PathBuf::from)
-            .map(|p| p.join("Documents"))
-        {
-            if documents.exists() {
-                dialog = dialog.set_directory(documents);
+        let current_map_directory = self
+            .current_project_path
+            .as_ref()
+            .and_then(|path| std::path::Path::new(path).parent())
+            .filter(|directory| directory.exists());
+        if let Some(directory) = current_map_directory {
+            dialog = dialog.set_directory(directory);
+        } else if let Ok(workspace) = ProjectLayout::default_workspace() {
+            if workspace.maps.exists() {
+                dialog = dialog.set_directory(workspace.maps);
             }
         }
         let Some(path) = dialog.save_file() else {
@@ -99,15 +104,26 @@ impl App {
         } else {
             path.with_extension("cncproj")
         };
-        let path_string = path.to_string_lossy().to_string();
-        match save_project(&mut self.scene, &path_string, &self.grid_settings) {
+        let layout = match ProjectLayout::for_new_map(&path) {
+            Ok(layout) => layout,
+            Err(error) => {
+                eprintln!("Invalid map location: {error}");
+                return false;
+            }
+        };
+        if let Err(error) = layout.create_directories() {
+            eprintln!("Failed to create workspace structure: {error}");
+            return false;
+        }
+        let map_path = layout.map_file.to_string_lossy().to_string();
+        match save_project(&mut self.scene, &map_path, &self.grid_settings) {
             Ok(()) => {
-                self.current_project_path = Some(path_string);
+                self.current_project_path = Some(map_path);
                 self.saved_signature = Some(self.project_signature());
                 true
             }
             Err(error) => {
-                eprintln!("Failed to save project: {error}");
+                eprintln!("Failed to save map: {error}");
                 false
             }
         }
