@@ -8,9 +8,7 @@ fn selection_contains(
     path: &[Vec2],
 ) -> bool {
     match tool {
-        SelectTool::Circle => {
-            (point - start).length_squared() <= (end - start).length_squared()
-        }
+        SelectTool::Circle => (point - start).length_squared() <= (end - start).length_squared(),
         SelectTool::Lasso if path.len() >= 3 => {
             let mut inside = false;
             let mut j = path.len() - 1;
@@ -90,7 +88,9 @@ impl App {
             if self.drag_start.is_some() {
                 self.drag_end = Some(new_pos);
                 if self.select_tool == SelectTool::Lasso {
-                    let should_add = self.selection_path.last()
+                    let should_add = self
+                        .selection_path
+                        .last()
                         .is_none_or(|last| (*last - new_pos).length_squared() >= 9.0);
                     if should_add {
                         self.selection_path.push(new_pos);
@@ -346,9 +346,8 @@ impl App {
                             if !ctrl {
                                 self.selected_elements.clear();
                             }
-                            if let Some(sel) = self
-                                .selected
-                                .filter(|_| self.edit_mode == EditMode::Edit)
+                            if let Some(sel) =
+                                self.selected.filter(|_| self.edit_mode == EditMode::Edit)
                             {
                                 if let Some(custom) = self.scene.world.get::<CustomMesh>(sel) {
                                     if let Some(gt) = self.scene.global_matrix(sel) {
@@ -371,8 +370,7 @@ impl App {
                                                         end,
                                                         selection_tool,
                                                         &selection_path,
-                                                    )
-                                                    {
+                                                    ) {
                                                         self.selected_elements
                                                             .push(Selection::Vertex(i));
                                                     }
@@ -396,8 +394,7 @@ impl App {
                                                         end,
                                                         selection_tool,
                                                         &selection_path,
-                                                    )
-                                                    {
+                                                    ) {
                                                         self.selected_elements
                                                             .push(Selection::Edge(a, b));
                                                     }
@@ -422,8 +419,7 @@ impl App {
                                                         end,
                                                         selection_tool,
                                                         &selection_path,
-                                                    )
-                                                    {
+                                                    ) {
                                                         self.selected_elements
                                                             .push(Selection::Face(face));
                                                     }
@@ -462,7 +458,8 @@ impl App {
                                         selection_tool,
                                         &selection_path,
                                     ) {
-                                        let depth = (world - state.camera.position).length_squared();
+                                        let depth =
+                                            (world - state.camera.position).length_squared();
                                         if best.is_none_or(|(_, best_depth)| depth < best_depth) {
                                             best = Some((*entity, depth));
                                         }
