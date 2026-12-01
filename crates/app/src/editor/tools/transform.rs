@@ -172,10 +172,7 @@ impl App {
     }
 
     pub(crate) fn begin_transform(&mut self, mode: TransformMode) {
-        if self.edit_mode != EditMode::Object {
-            return;
-        }
-
+        let is_edit_mode = self.edit_mode == EditMode::Edit;
         let Some(entity) = self.selected else {
             return;
         };
@@ -214,21 +211,38 @@ impl App {
                 (t.translation, t.rotation, t.scale)
             };
 
-        let Some(state) = self.state.as_ref() else {
-            return;
-        };
+        let mut selected_indices: Vec<usize> = Vec::new();
+        let edit_start_vertices = if is_edit_mode {
+            let Some(mesh) = self.scene.world.get::<CustomMesh>(entity) else {
+                return;
+            };
+            for selection in &self.selected_elements {
+                match selection {
+                    Selection::Vertex(i) => selected_indices.push(*i),
+                    Selection::Edge(a, b) => { selected_indices.push(*a); selected_indices.push(*b); }
+                    Selection::Face(indices) => selected_indices.extend(indices.iter().copied()),
+                }
+            }
+            selected_indices.sort_unstable();
+            selected_indices.dedup();
+            selected_indices.retain(|i| *i < mesh.vertices.len());
+            if selected_indices.is_empty() { return; }
+            Some(mesh.vertices.clone())
+        } else { None };
 
-        let Some(global_matrix) = self.scene.global_matrix(entity) else {
-            return;
+        let Some(state) = self.state.as_ref() else { return; };
+        let Some(global_matrix) = self.scene.global_matrix(entity) else { return; };
+        let pivot_world = if let Some(vertices) = &edit_start_vertices {
+            let mut center = Vec3::ZERO;
+            for index in &selected_indices {
+                center += global_matrix.transform_point3(vertices[*index]);
+            }
+            center / selected_indices.len() as f32
+        } else {
+            let pivot_offset = self.scene.world.get::<Transform>(entity)
+                .map(|transform| transform.pivot_offset).unwrap_or(Vec3::ZERO);
+            global_matrix.transform_point3(pivot_offset)
         };
-
-        let pivot_offset = self
-            .scene
-            .world
-            .get::<Transform>(entity)
-            .map(|transform| transform.pivot_offset)
-            .unwrap_or(Vec3::ZERO);
-        let pivot_world = global_matrix.transform_point3(pivot_offset);
         let pivot_screen = world_to_screen(&state.camera, self.viewport_size, pivot_world);
 
         self.transform_operation = Some(TransformOperation {
@@ -245,6 +259,8 @@ impl App {
             pivot_screen,
             pivot_world,
 
+            edit_start_vertices,
+            selected_indices,
             numeric_input: String::new(),
             numeric_value: None,
         });
