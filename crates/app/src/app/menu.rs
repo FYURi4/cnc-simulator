@@ -15,7 +15,7 @@ impl App {
     pub(super) fn render_main_menu(&mut self) -> bool {
         let page = self.menu_page;
         let mut action = MenuAction::None;
-        let background_image = if self.menu_background.is_none() {
+        let mut background_image = if self.menu_background.is_none() {
             ProjectLayout::default_workspace()
                 .ok()
                 .and_then(|workspace| {
@@ -51,7 +51,7 @@ impl App {
                 ));
             }
 
-            let screen = ctx.screen_rect();
+            let screen = ctx.content_rect();
             let painter = ctx.layer_painter(egui::LayerId::background());
             if let Some(texture) = existing_texture.or(loaded_texture.as_ref()) {
                 // Crop the longer image dimension so the background fills the
@@ -91,7 +91,7 @@ impl App {
                     let x = screen.right() - 310.0 + i as f32 * 48.0;
                     painter.line_segment(
                         [egui::pos2(x, screen.top()), egui::pos2(x, screen.bottom())],
-                        egui::Stroke::new(1.0, accent),
+                        egui::Stroke::new(1.0_f32, accent),
                     );
                 }
             }
