@@ -2,6 +2,7 @@ mod app;
 mod editor;
 mod geometry;
 mod io;
+#[allow(dead_code)]
 mod project;
 mod types;
 mod ui;
