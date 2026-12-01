@@ -76,9 +76,7 @@ pub fn pick_gizmo_scale(
     scale: f32,
     gizmo_rotation: Quat,
 ) -> Option<usize> {
-    let half = 0.075;
-    let amin = Vec3::splat(-half);
-    let amax = Vec3::splat(half);
+    let half = 0.075 * scale.max(1e-6);
     let mut best: Option<(usize, f32)> = None;
     for i in 0..3 {
         let axis = match i {
@@ -87,12 +85,11 @@ pub fn pick_gizmo_scale(
             _ => Vec3::Z,
         };
         let center = world_pos + gizmo_rotation * axis * (0.45 * scale);
-        let inv = Mat4::from_translation(center).inverse();
         if let Some(t) = ray_aabb(
-            inv.transform_point3(ray_o),
-            inv.transform_vector3(ray_d),
-            amin,
-            amax,
+            ray_o,
+            ray_d,
+            center - Vec3::splat(half),
+            center + Vec3::splat(half),
         ) {
             if best.is_none_or(|(_, best_t)| t < best_t) {
                 best = Some((i, t));
