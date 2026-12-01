@@ -91,12 +91,9 @@ impl App {
             .filter(|directory| directory.exists());
         if let Some(directory) = current_map_directory {
             dialog = dialog.set_directory(directory);
-        } else if let Some(documents) = std::env::var_os("USERPROFILE")
-            .map(std::path::PathBuf::from)
-            .map(|path| path.join("Documents"))
-        {
-            if documents.exists() {
-                dialog = dialog.set_directory(documents);
+        } else if let Ok(workspace) = ProjectLayout::default_workspace() {
+            if workspace.maps.exists() {
+                dialog = dialog.set_directory(workspace.maps);
             }
         }
         let Some(path) = dialog.save_file() else {
