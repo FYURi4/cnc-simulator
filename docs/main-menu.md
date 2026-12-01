@@ -13,7 +13,7 @@ The application starts in `AppMode::MainMenu`. The renderer and egui context are
 
 This first shell provides working navigation between menu pages and launches the existing editor with a new blank scene. Free Room and Scenarios are informative placeholders until their runtime and catalog systems are implemented. The Settings page establishes the destination but does not yet persist graphics, controls, audio or interface preferences.
 
-The current background is a lightweight static vector treatment drawn by egui. It is intentionally not a live scene; a branded static image can be supplied later without changing the navigation architecture.
+The main menu accepts a custom static photograph from the workspace at `Assets/UI/MainMenu/background.png`. JPEG files are also supported as `background.jpg` or `background.jpeg`. The image is cropped to fill the window without distortion and darkened slightly so menu text remains readable. If no image is present or it cannot be decoded, the built-in vector background is used. The image is loaded once when the menu first renders; restart the application after replacing it.
 
 ## Runtime lifecycle
 
@@ -23,3 +23,8 @@ The current background is a lightweight static vector treatment drawn by egui. I
 4. Keep editor input routing disabled while the main menu is active.
 
 The next steps are the map picker and recent projects, safe return-to-menu handling, persistent application settings, and the Free Room/Scenario launch flows.
+
+
+## Main menu background image
+
+Place one image in the default workspace folder `Documents/CNC Simulator/Assets/UI/MainMenu/` and name it `background.png`, `background.jpg`, or `background.jpeg`. Recommended source: landscape 16:9 or 16:10, at least 1920×1080. Avoid putting important details near the edges because the image is cropped to cover different window aspect ratios. The menu applies a dark overlay for contrast.
