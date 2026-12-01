@@ -13,28 +13,44 @@ pub fn update_edit_handles(
     selected: Option<Entity>,
     edit_handles: &mut Vec<usize>,
 ) {
-    for idx in edit_handles.drain(..) {
-        state.set_object_transform(idx, Mat4::from_scale(Vec3::ZERO));
+    // Keep a reusable pool of GPU handle objects. Rebuilding this list on every
+    // mode/selection change used to allocate new meshes and buffers indefinitely.
+    let required_count = match (edit_mode, selected) {
+        (EditMode::Edit, Some(entity)) => {
+            match (
+                scene.world.get::<CustomMesh>(entity),
+                scene.world.get::<MeshKindComp>(entity),
+            ) {
+                (Some(custom), Some(kind)) => {
+                    let faces = get_current_faces(scene, entity, kind.0);
+                    let edges = get_current_edges(&faces);
+                    get_handles_for_mode(select_mode, &faces, &edges, &custom.vertices).len()
+                }
+                _ => 0,
+            }
+        }
+        _ => 0,
+    };
+
+    while edit_handles.len() < required_count {
+        let idx = state.add_object(
+            Mesh::sphere_solid(&state.device),
+            ObjectKind::Gizmo,
+            None,
+        );
+        state.set_object_tint(idx, [0.0, 1.0, 1.0, 1.0]);
+        edit_handles.push(idx);
     }
 
-    if edit_mode == EditMode::Edit {
-        if let Some(sel) = selected {
-            if let Some(custom) = scene.world.get::<CustomMesh>(sel) {
-                let kind = scene.world.get::<MeshKindComp>(sel).unwrap().0;
-                let faces = get_current_faces(scene, sel, kind);
-                let edges = get_current_edges(&faces);
-                let count =
-                    get_handles_for_mode(select_mode, &faces, &edges, &custom.vertices).len();
-                for _ in 0..count {
-                    let idx = state.add_object(
-                        Mesh::sphere_solid(&state.device),
-                        ObjectKind::Gizmo,
-                        None,
-                    );
-                    state.set_object_tint(idx, [0.0, 1.0, 1.0, 1.0]);
-                    edit_handles.push(idx);
-                }
+    for (index, &handle) in edit_handles.iter().enumerate() {
+        if index < required_count {
+            // A handle hidden by a previous smaller selection must be made
+            // drawable again. Its actual transform is assigned in render sync.
+            if !state.objects[handle].visible {
+                state.set_object_transform(handle, Mat4::IDENTITY);
             }
+        } else {
+            state.set_object_transform(handle, Mat4::from_scale(Vec3::ZERO));
         }
     }
 }

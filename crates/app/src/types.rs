@@ -209,6 +209,10 @@ pub struct TransformOperation {
     pub pivot_screen: Vec2,
     pub pivot_world: Vec3,
 
+    // Snapshot for non-destructive vertex/edge/face transforms in Edit Mode.
+    pub edit_start_vertices: Option<Vec<Vec3>>,
+    pub selected_indices: Vec<usize>,
+
     // Числовой ввод.
     pub numeric_input: String,
     pub numeric_value: Option<f32>,

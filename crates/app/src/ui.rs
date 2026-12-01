@@ -193,7 +193,7 @@ pub fn show_node(
                                 egui::pos2(row_response.rect.left(), y),
                                 egui::pos2(row_response.rect.right(), y),
                             ],
-                            egui::Stroke::new(2.0, egui::Color32::from_rgb(80, 145, 235)),
+                            egui::Stroke::new(2.0_f32, egui::Color32::from_rgb(80, 145, 235)),
                         );
                     }
                     TreeDrop::After { .. } => {

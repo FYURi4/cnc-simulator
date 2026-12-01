@@ -19,8 +19,6 @@ impl App {
         ui_view: &mut ViewDirection,
         snap: &mut SnapSettings,
         grid_settings: &mut GridSettings,
-        show_save_as: &mut bool,
-        show_open: &mut bool,
         show_color_picker: &mut bool,
         color_picker_hex: &mut String,
         selected: Option<bevy_ecs::prelude::Entity>,

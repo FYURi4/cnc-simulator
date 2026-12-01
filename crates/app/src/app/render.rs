@@ -84,7 +84,6 @@ impl App {
         let drag_end = self.drag_end;
         let selected_elements = self.selected_elements.clone();
         let render_map_clone = self.render_map.clone();
-        let viewport_size = self.viewport_size;
         let grid_settings = &mut self.grid_settings;
         let show_save_as = &mut self.show_save_as;
         let show_open = &mut self.show_open;
@@ -144,8 +143,6 @@ impl App {
                 &mut ui_view,
                 snap,
                 grid_settings,
-                show_save_as,
-                show_open,
                 show_color_picker,
                 color_picker_hex,
                 selected,

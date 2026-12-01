@@ -63,6 +63,7 @@ pub struct RenderObject {
     pub buffer: wgpu::Buffer,
     pub bind_group: wgpu::BindGroup,
     pub kind: ObjectKind,
+    pub visible: bool,
     pub model: glam::Mat4,
     pub tint: [f32; 4],
     pub mesh_kind: Option<MeshKind>,
@@ -326,6 +327,7 @@ impl State {
             buffer,
             bind_group,
             kind,
+            visible: true,
             model: glam::Mat4::IDENTITY,
             tint: [1.0, 1.0, 1.0, 1.0],
             mesh_kind,
@@ -383,13 +385,15 @@ impl State {
         if idx >= self.objects.len() {
             return;
         }
-        // Scene synchronization currently visits renderable objects every frame.
-        // Avoid submitting identical uniform data to the GPU when an object is static.
-        if self.objects[idx].model == mat {
+        // A zero-scale matrix is the editor's existing hide operation.
+        // Track visibility explicitly so hidden handles are skipped by render passes.
+        let visible = mat != glam::Mat4::from_scale(glam::Vec3::ZERO);
+        if self.objects[idx].model == mat && self.objects[idx].visible == visible {
             return;
         }
 
         self.objects[idx].model = mat;
+        self.objects[idx].visible = visible;
         let u = ObjectUniform {
             model: mat.to_cols_array_2d(),
             tint: self.objects[idx].tint,
@@ -545,7 +549,7 @@ impl State {
                 rp.set_scissor_rect(x, y, width, height);
                 rp.set_bind_group(0, &self.camera_bind_group, &[]);
                 rp.set_pipeline(&self.solid_pipeline);
-                for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Solid) {
+                for obj in self.objects.iter().filter(|o| o.visible && o.kind == ObjectKind::Solid) {
                     rp.set_bind_group(1, &obj.bind_group, &[]);
                     rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
                     rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
@@ -582,7 +586,7 @@ impl State {
                 rp.set_scissor_rect(x, y, width, height);
                 rp.set_bind_group(0, &self.camera_bind_group, &[]);
                 rp.set_pipeline(&self.grid_pipeline);
-                for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Grid) {
+                for obj in self.objects.iter().filter(|o| o.visible && o.kind == ObjectKind::Grid) {
                     rp.set_bind_group(1, &obj.bind_group, &[]);
                     rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
                     rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);
@@ -619,7 +623,7 @@ impl State {
                 rp.set_scissor_rect(x, y, width, height);
                 rp.set_pipeline(&self.solid_pipeline);
                 rp.set_bind_group(0, &self.camera_bind_group, &[]);
-                for obj in self.objects.iter().filter(|o| o.kind == ObjectKind::Gizmo) {
+                for obj in self.objects.iter().filter(|o| o.visible && o.kind == ObjectKind::Gizmo) {
                     rp.set_bind_group(1, &obj.bind_group, &[]);
                     rp.set_vertex_buffer(0, obj.mesh.vertex_buffer.slice(..));
                     rp.set_index_buffer(obj.mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint16);

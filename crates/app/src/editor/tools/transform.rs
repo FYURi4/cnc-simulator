@@ -1,4 +1,5 @@
 use crate::app::App;
+use crate::editor::update_object_mesh;
 use crate::geometry::*;
 use crate::io::capture_snapshot;
 use crate::types::*;
@@ -49,13 +50,25 @@ impl App {
             * start_rotation
     }
 
+
+    fn refresh_edit_transform_mesh(&mut self, entity: bevy_ecs::prelude::Entity) {
+        if let (Some(state), Some(_)) = (self.state.as_mut(), self.scene.world.get::<CustomMesh>(entity)) {
+            update_object_mesh(state, &self.scene, &self.render_map, entity, &self.selected_elements);
+        }
+    }
+
     pub(crate) fn apply_numeric_transform(&mut self) {
         let Some(op) = self.transform_operation.clone() else {
             return;
         };
 
         let Some(value) = op.numeric_value else {
-            if let Some(mut t) = self.scene.world.get_mut::<Transform>(op.entity) {
+            if let Some(vertices) = &op.edit_start_vertices {
+                if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(op.entity) {
+                    mesh.vertices.clone_from(vertices);
+                }
+                self.refresh_edit_transform_mesh(op.entity);
+            } else if let Some(mut t) = self.scene.world.get_mut::<Transform>(op.entity) {
                 t.translation = op.start_translation;
                 t.rotation = op.start_rotation;
                 t.scale = op.start_scale;
@@ -77,6 +90,23 @@ impl App {
                 } else {
                     axis * value
                 };
+
+                if let Some(vertices) = &op.edit_start_vertices {
+                    if let Some(matrix) = self.scene.global_matrix(op.entity) {
+                        let inverse = matrix.inverse();
+                        if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(op.entity) {
+                            mesh.vertices.clone_from(vertices);
+                            for index in &op.selected_indices {
+                                if let Some(vertex) = mesh.vertices.get_mut(*index) {
+                                    let world = matrix.transform_point3(vertices[*index]);
+                                    *vertex = inverse.transform_point3(world + world_delta);
+                                }
+                            }
+                        }
+                    }
+                    self.refresh_edit_transform_mesh(op.entity);
+                    return;
+                }
 
                 let local_delta = if let Some(parent) = self.scene.world.get::<Parent>(op.entity) {
                     if let Some(parent_matrix) = self.scene.global_matrix(parent.0) {
@@ -105,6 +135,27 @@ impl App {
                     .normalize();
 
                 let angle_rad = value.to_radians();
+                if let Some(vertices) = &op.edit_start_vertices {
+                    let delta_rotation = Quat::from_axis_angle(axis, angle_rad);
+                    if let Some(matrix) = self.scene.global_matrix(op.entity) {
+                        let inverse = matrix.inverse();
+                        if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(op.entity) {
+                            mesh.vertices.clone_from(vertices);
+                            for index in &op.selected_indices {
+                                if let Some(vertex) = mesh.vertices.get_mut(*index) {
+                                    let world = matrix.transform_point3(vertices[*index]);
+                                    let rotated = op.pivot_world
+                                        + delta_rotation * (world - op.pivot_world);
+                                    *vertex = inverse.transform_point3(rotated);
+                                }
+                            }
+                        }
+                    }
+                    self.refresh_edit_transform_mesh(op.entity);
+                    return;
+                }
+
+
                 let parent_rotation = self.parent_world_rotation(op.entity);
                 let axis_in_parent = parent_rotation.inverse() * axis;
                 let rotation = if absolute {
@@ -140,6 +191,33 @@ impl App {
                     return;
                 }
 
+                if let Some(vertices) = &op.edit_start_vertices {
+                    let factor = value;
+                    let axis = op.axis.unwrap_or(Vec3::ZERO).normalize_or_zero();
+                    if factor.is_finite() && factor > 0.0 {
+                        if let Some(matrix) = self.scene.global_matrix(op.entity) {
+                            let inverse = matrix.inverse();
+                            if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(op.entity) {
+                                mesh.vertices.clone_from(vertices);
+                                for index in &op.selected_indices {
+                                    if let Some(vertex) = mesh.vertices.get_mut(*index) {
+                                        let world = matrix.transform_point3(vertices[*index]);
+                                        let offset = world - op.pivot_world;
+                                        let scaled = if axis == Vec3::ZERO {
+                                            offset * factor
+                                        } else {
+                                            offset + axis * (offset.dot(axis) * (factor - 1.0))
+                                        };
+                                        *vertex = inverse.transform_point3(op.pivot_world + scaled);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    self.refresh_edit_transform_mesh(op.entity);
+                    return;
+                }
+
                 let scale = if absolute {
                     match op.axis_index {
                         Some(0) => Vec3::new(value, op.start_scale.y, op.start_scale.z),
@@ -172,10 +250,7 @@ impl App {
     }
 
     pub(crate) fn begin_transform(&mut self, mode: TransformMode) {
-        if self.edit_mode != EditMode::Object {
-            return;
-        }
-
+        let is_edit_mode = self.edit_mode == EditMode::Edit;
         let Some(entity) = self.selected else {
             return;
         };
@@ -214,21 +289,38 @@ impl App {
                 (t.translation, t.rotation, t.scale)
             };
 
-        let Some(state) = self.state.as_ref() else {
-            return;
-        };
+        let mut selected_indices: Vec<usize> = Vec::new();
+        let edit_start_vertices = if is_edit_mode {
+            let Some(mesh) = self.scene.world.get::<CustomMesh>(entity) else {
+                return;
+            };
+            for selection in &self.selected_elements {
+                match selection {
+                    Selection::Vertex(i) => selected_indices.push(*i),
+                    Selection::Edge(a, b) => { selected_indices.push(*a); selected_indices.push(*b); }
+                    Selection::Face(indices) => selected_indices.extend(indices.iter().copied()),
+                }
+            }
+            selected_indices.sort_unstable();
+            selected_indices.dedup();
+            selected_indices.retain(|i| *i < mesh.vertices.len());
+            if selected_indices.is_empty() { return; }
+            Some(mesh.vertices.clone())
+        } else { None };
 
-        let Some(global_matrix) = self.scene.global_matrix(entity) else {
-            return;
+        let Some(state) = self.state.as_ref() else { return; };
+        let Some(global_matrix) = self.scene.global_matrix(entity) else { return; };
+        let pivot_world = if let Some(vertices) = &edit_start_vertices {
+            let mut center = Vec3::ZERO;
+            for index in &selected_indices {
+                center += global_matrix.transform_point3(vertices[*index]);
+            }
+            center / selected_indices.len() as f32
+        } else {
+            let pivot_offset = self.scene.world.get::<Transform>(entity)
+                .map(|transform| transform.pivot_offset).unwrap_or(Vec3::ZERO);
+            global_matrix.transform_point3(pivot_offset)
         };
-
-        let pivot_offset = self
-            .scene
-            .world
-            .get::<Transform>(entity)
-            .map(|transform| transform.pivot_offset)
-            .unwrap_or(Vec3::ZERO);
-        let pivot_world = global_matrix.transform_point3(pivot_offset);
         let pivot_screen = world_to_screen(&state.camera, self.viewport_size, pivot_world);
 
         self.transform_operation = Some(TransformOperation {
@@ -245,6 +337,8 @@ impl App {
             pivot_screen,
             pivot_world,
 
+            edit_start_vertices,
+            selected_indices,
             numeric_input: String::new(),
             numeric_value: None,
         });
@@ -256,13 +350,14 @@ impl App {
         let Some(op) = self.transform_operation.take() else {
             return false;
         };
-        let changed = if let Some(t) = self.scene.world.get::<Transform>(op.entity) {
+        let changed = if let Some(vertices) = &op.edit_start_vertices {
+            self.scene.world.get::<CustomMesh>(op.entity)
+                .is_some_and(|mesh| mesh.vertices != *vertices)
+        } else if let Some(t) = self.scene.world.get::<Transform>(op.entity) {
             t.translation != op.start_translation
                 || t.rotation != op.start_rotation
                 || t.scale != op.start_scale
-        } else {
-            false
-        };
+        } else { false };
         if changed {
             self.history.record(capture_snapshot(&mut self.scene));
             println!("Transform confirmed ({})", label);
@@ -274,7 +369,12 @@ impl App {
         let Some(op) = self.transform_operation.take() else {
             return false;
         };
-        if let Some(mut t) = self.scene.world.get_mut::<Transform>(op.entity) {
+        if let Some(vertices) = &op.edit_start_vertices {
+            if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(op.entity) {
+                mesh.vertices.clone_from(vertices);
+            }
+            self.refresh_edit_transform_mesh(op.entity);
+        } else if let Some(mut t) = self.scene.world.get_mut::<Transform>(op.entity) {
             t.translation = op.start_translation;
             t.rotation = op.start_rotation;
             t.scale = op.start_scale;
@@ -329,6 +429,21 @@ impl App {
                     state.camera.right() * delta.x * units_per_pixel
                         - state.camera.up() * delta.y * units_per_pixel
                 };
+                if let Some(vertices) = &operation.edit_start_vertices {
+                    if let Some(matrix) = self.scene.global_matrix(operation.entity) {
+                        let inverse = matrix.inverse();
+                        if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(operation.entity) {
+                            mesh.vertices.clone_from(vertices);
+                            for index in &operation.selected_indices {
+                                let Some(vertex) = mesh.vertices.get_mut(*index) else { continue; };
+                                let world = matrix.transform_point3(vertices[*index]);
+                                *vertex = inverse.transform_point3(world + world_delta);
+                            }
+                        }
+                    }
+                    self.refresh_edit_transform_mesh(operation.entity);
+                    return;
+                }
                 let local_delta =
                     if let Some(parent) = self.scene.world.get::<Parent>(operation.entity) {
                         if let Some(parent_matrix) = self.scene.global_matrix(parent.0) {
@@ -367,6 +482,24 @@ impl App {
                     .axis
                     .unwrap_or_else(|| state.camera.forward())
                     .normalize();
+                if let Some(vertices) = &operation.edit_start_vertices {
+                    if let Some(matrix) = self.scene.global_matrix(operation.entity) {
+                        let inverse = matrix.inverse();
+                        let rotation = Quat::from_axis_angle(axis, angle);
+                        if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(operation.entity) {
+                            mesh.vertices.clone_from(vertices);
+                            for index in &operation.selected_indices {
+                                let Some(vertex) = mesh.vertices.get_mut(*index) else { continue; };
+                                let world = matrix.transform_point3(vertices[*index]);
+                                *vertex = inverse.transform_point3(
+                                    operation.pivot_world + rotation * (world - operation.pivot_world)
+                                );
+                            }
+                        }
+                    }
+                    self.refresh_edit_transform_mesh(operation.entity);
+                    return;
+                }
                 let new_rot = self.world_rotation_delta_local(
                     operation.entity,
                     operation.start_rotation,
@@ -397,6 +530,28 @@ impl App {
                     delta.x * 0.01
                 };
                 let factor = (1.0 + scale_delta).max(0.01);
+                if let Some(vertices) = &operation.edit_start_vertices {
+                    let axis = operation.axis.unwrap_or(Vec3::ZERO).normalize_or_zero();
+                    if let Some(matrix) = self.scene.global_matrix(operation.entity) {
+                        let inverse = matrix.inverse();
+                        if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(operation.entity) {
+                            mesh.vertices.clone_from(vertices);
+                            for index in &operation.selected_indices {
+                                let Some(vertex) = mesh.vertices.get_mut(*index) else { continue; };
+                                let world = matrix.transform_point3(vertices[*index]);
+                                let offset = world - operation.pivot_world;
+                                let scaled = if axis == Vec3::ZERO {
+                                    offset * factor
+                                } else {
+                                    offset + axis * (offset.dot(axis) * (factor - 1.0))
+                                };
+                                *vertex = inverse.transform_point3(operation.pivot_world + scaled);
+                            }
+                        }
+                    }
+                    self.refresh_edit_transform_mesh(operation.entity);
+                    return;
+                }
                 let new_scale = match operation.axis_index {
                     Some(0) => Vec3::new(
                         operation.start_scale.x * factor,
