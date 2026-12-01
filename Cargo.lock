@@ -144,6 +144,7 @@ dependencies = [
  "bevy_ecs",
  "egui",
  "egui_dock",
+ "image",
  "engine-core",
  "engine-render",
  "env_logger",
@@ -1715,6 +1716,7 @@ dependencies = [
  "num-traits",
  "png",
  "tiff",
+ "zune-jpeg",
 ]
 
 [[package]]
