@@ -1,87 +1,52 @@
 use super::{capture_snapshot, despawn_all};
-use crate::project::{
-    new_stable_id, AssetRegistry, MapFile, MapReference, ProjectLayout, ProjectManifest,
-    MAP_FORMAT, MAP_VERSION, PROJECT_FORMAT, PROJECT_VERSION,
-};
 use crate::types::*;
 use anyhow::{Context, Result};
 use bevy_ecs::prelude::*;
 use engine_core::Scene;
 use engine_render::mesh::{Mesh, MeshKind};
 use engine_render::state::{ObjectKind, State};
+use serde::Deserialize;
 use std::fs;
 
 pub fn save_project(scene: &mut Scene, path: &str, grid_settings: &GridSettings) -> Result<()> {
-    let layout = ProjectLayout::from_manifest(path)?;
+    let layout = crate::project::ProjectLayout::from_map_file(path)?;
     layout.create_directories()?;
-
-    let existing_manifest = fs::read_to_string(&layout.manifest)
-        .ok()
-        .and_then(|json| serde_json::from_str::<ProjectManifest>(&json).ok());
-
-    let project_name = layout
-        .manifest
-        .file_stem()
-        .and_then(|name| name.to_str())
-        .unwrap_or("CNC Project")
-        .to_owned();
-    let project_id = existing_manifest
-        .as_ref()
-        .map(|manifest| manifest.project_id.clone())
-        .unwrap_or_else(|| new_stable_id("project"));
-
-    let map_reference = existing_manifest
-        .as_ref()
-        .and_then(|manifest| {
-            manifest
-                .maps
-                .iter()
-                .find(|map| map.id == manifest.active_map_id)
-                .cloned()
-        })
-        .unwrap_or_else(|| MapReference {
-            id: "main_workshop".to_owned(),
-            name: "MainWorkshop".to_owned(),
-            path: "Maps/MainWorkshop/map.cncmap".to_owned(),
-        });
-
-    let mut maps = existing_manifest
-        .as_ref()
-        .map(|manifest| manifest.maps.clone())
-        .unwrap_or_default();
-    if !maps.iter().any(|map| map.id == map_reference.id) {
-        maps.push(map_reference.clone());
-    }
-
-    let map_path = layout.map_file(&map_reference.path)?;
-    if let Some(parent) = map_path.parent() {
+    if let Some(parent) = layout.map_file.parent() {
         fs::create_dir_all(parent)?;
     }
-    let map_file = MapFile {
-        format: MAP_FORMAT.to_owned(),
-        version: MAP_VERSION,
-        id: map_reference.id.clone(),
-        name: map_reference.name.clone(),
+
+    // A .cncproj file is a complete map: settings and scene are stored together.
+    let project = ProjectFile {
+        format: crate::project::PROJECT_FORMAT.to_owned(),
+        version: crate::project::PROJECT_VERSION,
+        grid_settings: grid_settings.clone(),
         scene: capture_snapshot(scene),
     };
-    fs::write(&map_path, serde_json::to_vec_pretty(&map_file)?)?;
-
-    let manifest = ProjectManifest {
-        format: PROJECT_FORMAT.to_owned(),
-        version: PROJECT_VERSION,
-        project_id,
-        name: project_name,
-        active_map_id: map_reference.id.clone(),
-        maps,
-        grid_settings: grid_settings.clone(),
-    };
-    fs::write(&layout.manifest, serde_json::to_vec_pretty(&manifest)?)?;
-
-    let registry_path = layout.assets.join("asset_registry.json");
-    if !registry_path.exists() {
-        fs::write(&registry_path, serde_json::to_vec_pretty(&AssetRegistry::default())?)?;
-    }
+    fs::write(&layout.map_file, serde_json::to_vec_pretty(&project)?)?;
     Ok(())
+}
+
+#[derive(Deserialize)]
+struct LegacyProjectManifest {
+    format: String,
+    version: u32,
+    active_map_id: String,
+    maps: Vec<LegacyMapReference>,
+    grid_settings: GridSettings,
+}
+
+#[derive(Deserialize)]
+struct LegacyMapReference {
+    id: String,
+    path: String,
+}
+
+#[derive(Deserialize)]
+struct LegacyMapFile {
+    format: String,
+    version: u32,
+    id: String,
+    scene: SavedScene,
 }
 
 pub fn load_project(
@@ -96,46 +61,47 @@ pub fn load_project(
     let version = value
         .get("version")
         .and_then(serde_json::Value::as_u64)
-        .context("Project file is missing a numeric version")?;
+        .context("Map file is missing a numeric version")?;
 
-    // Version 1 stored the complete scene in the .cncproj file.
+    // Version 1 is the canonical format: one .cncproj file contains one map.
     if version == 1 {
         let project: ProjectFile = serde_json::from_value(value)?;
-        if project.format != PROJECT_FORMAT {
-            anyhow::bail!("Unsupported project format: {}", project.format);
+        if project.format != crate::project::PROJECT_FORMAT {
+            anyhow::bail!("Unsupported map format: {}", project.format);
         }
         *grid_settings = project.grid_settings;
         return load_saved_scene(scene, render_map, state, project.scene);
     }
 
-    if version != u64::from(PROJECT_VERSION) {
-        anyhow::bail!("Unsupported CNC project version: {version}");
+    // Read the short-lived v2 manifest format created by earlier development builds.
+    if version == 2 {
+        let manifest: LegacyProjectManifest = serde_json::from_value(value)?;
+        if manifest.format != crate::project::PROJECT_FORMAT {
+            anyhow::bail!("Unsupported legacy project format: {}", manifest.format);
+        }
+        let active_map = manifest
+            .maps
+            .iter()
+            .find(|map| map.id == manifest.active_map_id)
+            .context("Legacy manifest references a missing active map")?;
+        let root = std::path::Path::new(path)
+            .parent()
+            .context("Legacy project file must be inside a directory")?;
+        let map_path = root.join(&active_map.path);
+        let map_data = fs::read_to_string(&map_path)
+            .with_context(|| format!("Failed to read legacy map {}", map_path.display()))?;
+        let map: LegacyMapFile = serde_json::from_str(&map_data)?;
+        if map.format != "cnc-simulator-map" || map.version != 1 {
+            anyhow::bail!("Unsupported legacy map format or version");
+        }
+        if map.id != active_map.id {
+            anyhow::bail!("Legacy map ID does not match its manifest");
+        }
+        *grid_settings = manifest.grid_settings;
+        return load_saved_scene(scene, render_map, state, map.scene);
     }
 
-    let manifest: ProjectManifest = serde_json::from_value(value)?;
-    if manifest.format != PROJECT_FORMAT {
-        anyhow::bail!("Unsupported project format: {}", manifest.format);
-    }
-    *grid_settings = manifest.grid_settings.clone();
-
-    let active_map = manifest
-        .maps
-        .iter()
-        .find(|map| map.id == manifest.active_map_id)
-        .context("Project manifest references a missing active map")?;
-    let layout = ProjectLayout::from_manifest(path)?;
-    let map_path = layout.map_file(&active_map.path)?;
-    let map_data = fs::read_to_string(&map_path)
-        .with_context(|| format!("Failed to read map {}", map_path.display()))?;
-    let map: MapFile = serde_json::from_str(&map_data)?;
-    if map.format != MAP_FORMAT || map.version != MAP_VERSION {
-        anyhow::bail!("Unsupported map format or version");
-    }
-    if map.id != active_map.id {
-        anyhow::bail!("Map ID does not match the project manifest");
-    }
-
-    load_saved_scene(scene, render_map, state, map.scene)
+    anyhow::bail!("Unsupported CNC map version: {version}");
 }
 
 fn load_saved_scene(
