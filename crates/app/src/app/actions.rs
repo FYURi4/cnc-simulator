@@ -140,7 +140,15 @@ impl App {
                 self.editing_entity = None;
                 self.edit_mode = EditMode::Object;
                 self.selected_elements.clear();
-                self.edit_handles.clear();
+                // Retire the previous edit-mode GPU handles before dropping their indices.
+                update_edit_handles(
+                    state,
+                    &mut self.scene,
+                    self.edit_mode,
+                    self.select_mode,
+                    self.selected,
+                    &mut self.edit_handles,
+                );
                 self.transform_operation = None;
                 self.history = History::new();
                 self.history.record(capture_snapshot(&mut self.scene));
