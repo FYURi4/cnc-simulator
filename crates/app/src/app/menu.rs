@@ -255,7 +255,6 @@ impl App {
                             ui.label("Интерфейс");
                             ui.label("Язык и масштаб интерфейса.");
                         }
-                        }
                         MenuPage::About => {
                             ui.heading("О программе");
                             ui.add_space(18.0);
