@@ -2,7 +2,7 @@
 
 A CNC Simulator project is a directory, not a single scene file. The .cncproj file is the project manifest; maps and reusable resources live beside it.
 
-\`\`\`text
+```text
 MyWorkshop/
 ├── MyWorkshop.cncproj
 ├── Maps/
@@ -21,7 +21,7 @@ MyWorkshop/
 ├── Config/
 │   └── project.json
 └── Cache/
-\`\`\`
+```
 
 ## Ownership boundaries
 
