@@ -44,10 +44,7 @@ impl App {
                     );
                 }
                 SelectTool::Lasso if selection_path.len() > 1 => {
-                    let points: Vec<_> = selection_path
-                        .iter()
-                        .map(to_screen)
-                        .collect();
+                    let points: Vec<_> = selection_path.iter().map(to_screen).collect();
                     painter.add(egui::Shape::line(
                         points,
                         egui::Stroke::new(1.5, egui::Color32::WHITE),
