@@ -45,6 +45,14 @@ pub fn save_project(scene: &mut Scene, path: &str, grid_settings: &GridSettings)
             path: "Maps/MainWorkshop/map.cncmap".to_owned(),
         });
 
+    let mut maps = existing_manifest
+        .as_ref()
+        .map(|manifest| manifest.maps.clone())
+        .unwrap_or_default();
+    if !maps.iter().any(|map| map.id == map_reference.id) {
+        maps.push(map_reference.clone());
+    }
+
     let map_path = layout.map_file(&map_reference.path)?;
     if let Some(parent) = map_path.parent() {
         fs::create_dir_all(parent)?;
@@ -64,7 +72,7 @@ pub fn save_project(scene: &mut Scene, path: &str, grid_settings: &GridSettings)
         project_id,
         name: project_name,
         active_map_id: map_reference.id.clone(),
-        maps: vec![map_reference],
+        maps,
         grid_settings: grid_settings.clone(),
     };
     fs::write(&layout.manifest, serde_json::to_vec_pretty(&manifest)?)?;
