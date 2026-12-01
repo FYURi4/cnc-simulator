@@ -97,220 +97,629 @@ impl App {
                 }
             }
 
+            // Industrial workspace navigation.
             egui::SidePanel::left("main_menu_navigation")
                 .resizable(false)
-                .exact_width(250.0)
-                .frame(egui::Frame::new().fill(egui::Color32::from_rgb(13, 20, 29)).inner_margin(egui::Margin::same(24)))
+                .exact_width(244.0)
+                .frame(
+                    egui::Frame::new()
+                        .fill(egui::Color32::from_rgb(13, 19, 27))
+                        .stroke(egui::Stroke::new(
+                            1.0,
+                            egui::Color32::from_rgb(34, 47, 61),
+                        ))
+                        .inner_margin(egui::Margin::same(22)),
+                )
                 .show(ctx, |ui| {
-                    ui.add_space(24.0);
-                    ui.label(egui::RichText::new("CNC").size(30.0).strong().color(egui::Color32::WHITE));
-                    ui.label(egui::RichText::new("SIMULATOR").size(17.0).strong().color(egui::Color32::from_rgb(143, 169, 193)));
-                    ui.add_space(48.0);
+                    ui.add_space(12.0);
+                    ui.horizontal(|ui| {
+                        let (mark, _) =
+                            ui.allocate_exact_size(egui::vec2(34.0, 34.0), egui::Sense::hover());
+                        ui.painter().rect_filled(
+                            mark,
+                            egui::CornerRadius::same(7),
+                            egui::Color32::from_rgb(35, 112, 157),
+                        );
+                        ui.painter().text(
+                            mark.center(),
+                            egui::Align2::CENTER_CENTER,
+                            "C",
+                            egui::FontId::proportional(22.0),
+                            egui::Color32::WHITE,
+                        );
+                        ui.add_space(9.0);
+                        ui.vertical(|ui| {
+                            ui.label(
+                                egui::RichText::new("CNC SIMULATOR")
+                                    .size(15.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(242, 246, 250)),
+                            );
+                            ui.label(
+                                egui::RichText::new("INDUSTRIAL WORKSPACE")
+                                    .size(8.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(112, 151, 180)),
+                            );
+                        });
+                    });
+                    ui.add_space(38.0);
+                    ui.label(
+                        egui::RichText::new("РАБОЧАЯ СРЕДА")
+                            .size(10.0)
+                            .strong()
+                            .color(egui::Color32::from_rgb(105, 127, 147)),
+                    );
+                    ui.add_space(10.0);
+
                     let items = [
-                        (MenuPage::Home, "Главная"),
-                        (MenuPage::Editor, "Редактор"),
-                        (MenuPage::FreeRoom, "Free Room"),
-                        (MenuPage::Scenarios, "Сценарии"),
-                        (MenuPage::Settings, "Настройки"),
-                        (MenuPage::About, "О программе"),
+                        (MenuPage::Home, "Главная", "01"),
+                        (MenuPage::Editor, "Редактор проектов", "02"),
+                        (MenuPage::FreeRoom, "Free Room", "03"),
+                        (MenuPage::Scenarios, "Сценарии", "04"),
                     ];
-                    for (target, label) in items {
+                    for (target, label, index) in items {
                         let selected = page == target;
-                        let button = egui::Button::new(
-                            egui::RichText::new(label).size(16.0).color(if selected { egui::Color32::WHITE } else { egui::Color32::from_rgb(207, 218, 229) })
-                        )
-                        .fill(if selected { egui::Color32::from_rgb(37, 91, 128) } else { egui::Color32::TRANSPARENT })
-                        .corner_radius(egui::CornerRadius::same(8))
-                        .min_size(egui::vec2(198.0, 48.0));
-                        if ui.add(button).clicked() {
+                        let fill = if selected {
+                            egui::Color32::from_rgb(29, 65, 88)
+                        } else {
+                            egui::Color32::TRANSPARENT
+                        };
+                        let text_color = if selected {
+                            egui::Color32::WHITE
+                        } else {
+                            egui::Color32::from_rgb(176, 190, 203)
+                        };
+                        let response = ui.add_sized(
+                            [ui.available_width(), 43.0],
+                            egui::Button::new(
+                                egui::RichText::new(format!("{}    {}", index, label))
+                                    .size(13.0)
+                                    .color(text_color),
+                            )
+                            .fill(fill)
+                            .stroke(egui::Stroke::new(
+                                1.0,
+                                if selected {
+                                    egui::Color32::from_rgb(54, 117, 153)
+                                } else {
+                                    egui::Color32::TRANSPARENT
+                                },
+                            ))
+                            .corner_radius(egui::CornerRadius::same(6)),
+                        );
+                        if response.clicked() {
                             action = MenuAction::Page(target);
                         }
-                        ui.add_space(6.0);
+                        ui.add_space(4.0);
                     }
+
+                    ui.add_space(22.0);
+                    ui.label(
+                        egui::RichText::new("ПРИЛОЖЕНИЕ")
+                            .size(10.0)
+                            .strong()
+                            .color(egui::Color32::from_rgb(105, 127, 147)),
+                    );
+                    ui.add_space(10.0);
+                    for (target, label) in [
+                        (MenuPage::Settings, "Настройки"),
+                        (MenuPage::About, "О программе"),
+                    ] {
+                        let selected = page == target;
+                        if ui
+                            .add_sized(
+                                [ui.available_width(), 38.0],
+                                egui::Button::new(
+                                    egui::RichText::new(label)
+                                        .size(13.0)
+                                        .color(if selected {
+                                            egui::Color32::WHITE
+                                        } else {
+                                            egui::Color32::from_rgb(176, 190, 203)
+                                        }),
+                                )
+                                .fill(if selected {
+                                    egui::Color32::from_rgb(29, 65, 88)
+                                } else {
+                                    egui::Color32::TRANSPARENT
+                                })
+                                .corner_radius(egui::CornerRadius::same(6)),
+                            )
+                            .clicked()
+                        {
+                            action = MenuAction::Page(target);
+                        }
+                    }
+
                     ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                        if ui.add(egui::Button::new("Выход").min_size(egui::vec2(198.0, 42.0))).clicked() {
+                        let exit = egui::Button::new(
+                            egui::RichText::new("Завершить работу")
+                                .size(12.0)
+                                .color(egui::Color32::from_rgb(205, 215, 224)),
+                        )
+                        .fill(egui::Color32::from_rgb(27, 35, 45))
+                        .stroke(egui::Stroke::new(
+                            1.0,
+                            egui::Color32::from_rgb(48, 61, 75),
+                        ))
+                        .corner_radius(egui::CornerRadius::same(6));
+                        if ui
+                            .add_sized([ui.available_width(), 38.0], exit)
+                            .clicked()
+                        {
                             action = MenuAction::Exit;
                         }
+                        ui.add_space(18.0);
+                        ui.separator();
                         ui.add_space(8.0);
-                        ui.label(egui::RichText::new("Industrial Simulation Platform").size(10.0).color(egui::Color32::from_rgb(174, 190, 205)));
-                        ui.label(egui::RichText::new("CNC Simulator · Development").size(10.0).color(egui::Color32::from_rgb(190, 204, 218)));
+                        ui.label(
+                            egui::RichText::new("BUILD · DEVELOPMENT")
+                                .size(9.0)
+                                .strong()
+                                .color(egui::Color32::from_rgb(111, 145, 169)),
+                        );
+                        ui.label(
+                            egui::RichText::new(format!("Версия {}", env!("CARGO_PKG_VERSION")))
+                                .size(10.0)
+                                .color(egui::Color32::from_rgb(133, 149, 164)),
+                        );
                     });
                 });
 
+            // Main content area: quiet background, clear hierarchy, consistent page frame.
             egui::CentralPanel::default()
-                .frame(egui::Frame::new().fill(egui::Color32::TRANSPARENT).inner_margin(egui::Margin::same(42)))
-                .show(ctx, |ui| {
-                    ui.add_space(36.0);
+                .frame(
                     egui::Frame::new()
-                        .fill(egui::Color32::from_rgba_unmultiplied(5, 10, 16, 218))
-                        .stroke(egui::Stroke::new(
-                            1.0_f32,
-                            egui::Color32::from_rgba_unmultiplied(132, 170, 202, 105),
-                        ))
-                        .corner_radius(egui::CornerRadius::same(12))
-                        .inner_margin(egui::Margin::same(28))
-                        .show(ui, |ui| {
-                    ui.set_max_width(760.0);
+                        .fill(egui::Color32::from_rgba_unmultiplied(9, 15, 22, 185))
+                        .inner_margin(egui::Margin {
+                            left: 48,
+                            right: 48,
+                            top: 34,
+                            bottom: 34,
+                        }),
+                )
+                .show(ctx, |ui| {
+                    let available = ui.available_size();
+                    let content_width = available.x.min(940.0);
+                    ui.set_max_width(content_width);
+
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new("CNC SIMULATOR")
+                                .size(10.0)
+                                .strong()
+                                .color(egui::Color32::from_rgb(110, 157, 190)),
+                        );
+                        ui.add_space(8.0);
+                        ui.label(
+                            egui::RichText::new("/")
+                                .size(10.0)
+                                .color(egui::Color32::from_rgb(75, 94, 111)),
+                        );
+                        ui.add_space(8.0);
+                        let page_name = match page {
+                            MenuPage::Home => "OVERVIEW",
+                            MenuPage::Editor => "PROJECT EDITOR",
+                            MenuPage::FreeRoom => "FREE ROOM",
+                            MenuPage::Scenarios => "SCENARIOS",
+                            MenuPage::Settings => "PREFERENCES",
+                            MenuPage::About => "ABOUT",
+                        };
+                        ui.label(
+                            egui::RichText::new(page_name)
+                                .size(10.0)
+                                .strong()
+                                .color(egui::Color32::from_rgb(176, 190, 203)),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(
+                                egui::RichText::new("●  SYSTEM READY")
+                                    .size(9.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(113, 177, 151)),
+                            );
+                        });
+                    });
+                    ui.add_space(28.0);
+                    ui.separator();
+                    ui.add_space(28.0);
+
+                    let section_card = |ui: &mut egui::Ui, add: &mut dyn FnMut(&mut egui::Ui)| {
+                        egui::Frame::new()
+                            .fill(egui::Color32::from_rgba_unmultiplied(18, 28, 39, 238))
+                            .stroke(egui::Stroke::new(
+                                1.0,
+                                egui::Color32::from_rgb(47, 65, 82),
+                            ))
+                            .corner_radius(egui::CornerRadius::same(9))
+                            .inner_margin(egui::Margin::same(22))
+                            .show(ui, |ui| add(ui));
+                    };
+
                     match page {
                         MenuPage::Home => {
-                            egui::Frame::new()
-                                .fill(egui::Color32::from_rgba_unmultiplied(5, 9, 14, 225))
-                                .inner_margin(egui::Margin::symmetric(12, 7))
-                                .corner_radius(egui::CornerRadius::same(4))
-                                .show(ui, |ui| {
-                                    ui.label(
-                                        egui::RichText::new("INDUSTRIAL WORKSPACE")
-                                            .size(12.0)
-                                            .strong()
-                                            .color(egui::Color32::from_rgb(225, 237, 247)),
-                                    );
-                                });
+                            ui.label(
+                                egui::RichText::new("DIGITAL PRODUCTION ENVIRONMENT")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(105, 164, 199)),
+                            );
+                            ui.add_space(13.0);
+                            ui.label(
+                                egui::RichText::new("Проектируйте.\nМоделируйте. Производите.")
+                                    .size(34.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(245, 248, 251)),
+                            );
                             ui.add_space(12.0);
-                            ui.label(egui::RichText::new("Добро пожаловать").size(36.0).strong().color(egui::Color32::WHITE));
-                            ui.add_space(8.0);
-                            ui.label(egui::RichText::new("Создавайте производственные пространства, управляйте станками и проверяйте управляющие программы.").size(16.0).color(egui::Color32::from_rgb(218, 226, 235)));
+                            ui.label(
+                                egui::RichText::new("Единая среда для создания производственных пространств и подготовки CNC-сцен.")
+                                    .size(14.0)
+                                    .color(egui::Color32::from_rgb(177, 193, 207)),
+                            );
                             ui.add_space(34.0);
-                            egui::Frame::new()
-                                .fill(egui::Color32::from_rgba_unmultiplied(10, 22, 35, 205))
-                                .stroke(egui::Stroke::new(
-                                    1.0,
-                                    egui::Color32::from_rgba_unmultiplied(132, 170, 202, 105),
-                                ))
-                                .corner_radius(egui::CornerRadius::same(10))
-                                .inner_margin(egui::Margin::same(18))
-                                .show(ui, |ui| {
-                                    ui.set_min_width(420.0);
-                                    ui.set_min_height(118.0);
-                                    ui.label(
-                                        egui::RichText::new("Начать работу")
-                                            .size(20.0)
-                                            .strong()
-                                            .color(egui::Color32::WHITE),
-                                    );
-                                    ui.add_space(12.0);
-                                    let open_button = egui::Button::new(
-                                        egui::RichText::new("Открыть редактор")
-                                            .strong()
-                                            .color(egui::Color32::WHITE),
-                                    )
-                                    .fill(egui::Color32::from_rgb(35, 105, 153))
-                                    .stroke(egui::Stroke::new(
-                                        1.0,
-                                        egui::Color32::from_rgb(76, 145, 190),
-                                    ))
-                                    .corner_radius(egui::CornerRadius::same(6));
-                                    let button_width = ui.available_width();
-                                    if ui.add_sized([button_width, 46.0], open_button).clicked() {
-                                        action = MenuAction::Page(MenuPage::Editor);
-                                    }
-                                });
-                            ui.add_space(16.0);
-                            egui::Frame::new()
-                                .fill(egui::Color32::from_rgba_unmultiplied(7, 15, 24, 218))
-                                .stroke(egui::Stroke::new(
-                                    1.0_f32,
-                                    egui::Color32::from_rgba_unmultiplied(110, 145, 174, 90),
-                                ))
-                                .corner_radius(egui::CornerRadius::same(6))
-                                .inner_margin(egui::Margin::symmetric(12, 9))
-                                .show(ui, |ui| {
-                                    ui.label(
-                                        egui::RichText::new("Последняя сессия")
-                                            .size(14.0)
-                                            .strong()
-                                            .color(egui::Color32::from_rgb(235, 242, 248)),
-                                    );
-                                    ui.add_space(3.0);
-                                    ui.label(
-                                        egui::RichText::new("Пока нет сохранённых сессий")
-                                            .size(13.0)
-                                            .color(egui::Color32::from_rgb(185, 202, 217)),
+                            section_card(ui, &mut |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.vertical(|ui| {
+                                        ui.label(
+                                            egui::RichText::new("НАЧАЛО РАБОТЫ")
+                                                .size(10.0)
+                                                .strong()
+                                                .color(egui::Color32::from_rgb(105, 164, 199)),
+                                        );
+                                        ui.add_space(7.0);
+                                        ui.label(
+                                            egui::RichText::new("Откройте рабочее пространство")
+                                                .size(19.0)
+                                                .strong()
+                                                .color(egui::Color32::WHITE),
+                                        );
+                                        ui.label(
+                                            egui::RichText::new("Создайте новый проект и перейдите в редактор.")
+                                                .size(12.0)
+                                                .color(egui::Color32::from_rgb(165, 182, 198)),
+                                        );
+                                    });
+                                    ui.with_layout(
+                                        egui::Layout::right_to_left(egui::Align::Center),
+                                        |ui| {
+                                            let button = egui::Button::new(
+                                                egui::RichText::new("Перейти к редактору  →")
+                                                    .size(13.0)
+                                                    .strong()
+                                                    .color(egui::Color32::WHITE),
+                                            )
+                                            .fill(egui::Color32::from_rgb(35, 112, 157))
+                                            .stroke(egui::Stroke::new(
+                                                1.0,
+                                                egui::Color32::from_rgb(73, 151, 193),
+                                            ))
+                                            .corner_radius(egui::CornerRadius::same(6));
+                                            if ui.add_sized([210.0, 44.0], button).clicked() {
+                                                action = MenuAction::Page(MenuPage::Editor);
+                                            }
+                                        },
                                     );
                                 });
+                            });
+                            ui.add_space(18.0);
+                            ui.horizontal(|ui| {
+                                for (number, title, description) in [
+                                    ("01", "ПРОЕКТЫ", "Карты и рабочие сцены"),
+                                    ("02", "РЕДАКТОР", "Геометрия и компоновка"),
+                                    ("03", "СИМУЛЯЦИЯ", "Подготовка CNC-среды"),
+                                ] {
+                                    egui::Frame::new()
+                                        .fill(egui::Color32::from_rgba_unmultiplied(15, 24, 34, 225))
+                                        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(39, 55, 70)))
+                                        .corner_radius(egui::CornerRadius::same(7))
+                                        .inner_margin(egui::Margin::same(15))
+                                        .show(ui, |ui| {
+                                            ui.set_min_width(150.0);
+                                            ui.label(
+                                                egui::RichText::new(number)
+                                                    .size(10.0)
+                                                    .strong()
+                                                    .color(egui::Color32::from_rgb(91, 158, 194)),
+                                            );
+                                            ui.add_space(8.0);
+                                            ui.label(
+                                                egui::RichText::new(title)
+                                                    .size(12.0)
+                                                    .strong()
+                                                    .color(egui::Color32::from_rgb(225, 234, 242)),
+                                            );
+                                            ui.label(
+                                                egui::RichText::new(description)
+                                                    .size(10.0)
+                                                    .color(egui::Color32::from_rgb(145, 164, 181)),
+                                            );
+                                        });
+                                    ui.add_space(8.0);
+                                }
+                            });
                         }
                         MenuPage::Editor => {
-                            ui.label(egui::RichText::new("EDITOR").size(12.0).strong().color(egui::Color32::from_rgb(126, 164, 196)));
-                            ui.add_space(12.0);
-                            ui.heading("Редактор проектов");
-                            ui.label("Создавайте новые проекты или открывайте существующие проекты и карты.");
-                            ui.add_space(24.0);
-                            if ui.add_sized([260.0, 48.0], egui::Button::new("Создать новый проект")).clicked() {
-                                action = MenuAction::EnterEditor;
-                            }
+                            ui.label(
+                                egui::RichText::new("PROJECT MANAGEMENT")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(105, 164, 199)),
+                            );
+                            ui.add_space(10.0);
+                            ui.heading(
+                                egui::RichText::new("Редактор проектов")
+                                    .size(30.0)
+                                    .strong()
+                                    .color(egui::Color32::WHITE),
+                            );
                             ui.add_space(8.0);
-                            ui.label(egui::RichText::new("Открытие существующих проектов доступно через File → Open Project после запуска редактора.").size(12.0).color(egui::Color32::from_rgb(190, 204, 218)));
+                            ui.label(
+                                egui::RichText::new("Создавайте производственные карты или продолжайте работу с существующими проектами.")
+                                    .size(14.0)
+                                    .color(egui::Color32::from_rgb(177, 193, 207)),
+                            );
+                            ui.add_space(28.0);
+                            section_card(ui, &mut |ui| {
+                                ui.label(
+                                    egui::RichText::new("НОВЫЙ ПРОЕКТ")
+                                        .size(10.0)
+                                        .strong()
+                                        .color(egui::Color32::from_rgb(105, 164, 199)),
+                                );
+                                ui.add_space(8.0);
+                                ui.label(
+                                    egui::RichText::new("Создать рабочую сцену")
+                                        .size(19.0)
+                                        .strong()
+                                        .color(egui::Color32::WHITE),
+                                );
+                                ui.label(
+                                    egui::RichText::new("Начните с чистого пространства и настройте его под свою задачу.")
+                                        .size(12.0)
+                                        .color(egui::Color32::from_rgb(165, 182, 198)),
+                                );
+                                ui.add_space(18.0);
+                                let button = egui::Button::new(
+                                    egui::RichText::new("Создать новый проект  →")
+                                        .size(13.0)
+                                        .strong()
+                                        .color(egui::Color32::WHITE),
+                                )
+                                .fill(egui::Color32::from_rgb(35, 112, 157))
+                                .corner_radius(egui::CornerRadius::same(6));
+                                if ui.add_sized([245.0, 44.0], button).clicked() {
+                                    action = MenuAction::EnterEditor;
+                                }
+                            });
+                            ui.add_space(16.0);
+                            ui.label(
+                                egui::RichText::new("Чтобы открыть существующий проект, запустите редактор и выберите File → Open Project.")
+                                    .size(11.0)
+                                    .color(egui::Color32::from_rgb(145, 164, 181)),
+                            );
                         }
                         MenuPage::FreeRoom => {
-                            ui.heading("Free Room");
-                            ui.label("Выбор мастерской, производственного сохранения и продолжение самостоятельной работы.");
-                            ui.add_space(20.0);
-                            ui.label(egui::RichText::new("Производственный Runtime будет подключён следующим этапом.").color(egui::Color32::from_rgb(190, 204, 218)));
+                            ui.label(
+                                egui::RichText::new("SANDBOX")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(105, 164, 199)),
+                            );
+                            ui.add_space(10.0);
+                            ui.heading(
+                                egui::RichText::new("Free Room")
+                                    .size(30.0)
+                                    .strong()
+                                    .color(egui::Color32::WHITE),
+                            );
+                            ui.add_space(8.0);
+                            ui.label(
+                                egui::RichText::new("Свободное пространство для экспериментов с оборудованием и компоновкой производства.")
+                                    .size(14.0)
+                                    .color(egui::Color32::from_rgb(177, 193, 207)),
+                            );
+                            ui.add_space(28.0);
+                            section_card(ui, &mut |ui| {
+                                ui.label(
+                                    egui::RichText::new("РЕЖИМ В РАЗРАБОТКЕ")
+                                        .size(10.0)
+                                        .strong()
+                                        .color(egui::Color32::from_rgb(105, 164, 199)),
+                                );
+                                ui.add_space(8.0);
+                                ui.label(
+                                    egui::RichText::new("Свободная производственная площадка")
+                                        .size(19.0)
+                                        .strong()
+                                        .color(egui::Color32::WHITE),
+                                );
+                                ui.add_space(5.0);
+                                ui.label(
+                                    egui::RichText::new("Здесь появится запуск пустой мастерской, выбор оборудования и сохранение состояния площадки. Runtime пока находится в разработке.")
+                                        .size(12.0)
+                                        .color(egui::Color32::from_rgb(165, 182, 198)),
+                                );
+                            });
                         }
                         MenuPage::Scenarios => {
-                            ui.heading("Сценарии");
-                            ui.label("Каталог учебных и производственных заданий.");
-                            ui.add_space(20.0);
-                            ui.label(egui::RichText::new("Система сценариев будет подключена отдельным этапом.").color(egui::Color32::from_rgb(190, 204, 218)));
+                            ui.label(
+                                egui::RichText::new("TRAINING & WORKFLOWS")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(105, 164, 199)),
+                            );
+                            ui.add_space(10.0);
+                            ui.heading(
+                                egui::RichText::new("Сценарии")
+                                    .size(30.0)
+                                    .strong()
+                                    .color(egui::Color32::WHITE),
+                            );
+                            ui.add_space(8.0);
+                            ui.label(
+                                egui::RichText::new("Практические задания для обучения, проверки процессов и отработки производственных операций.")
+                                    .size(14.0)
+                                    .color(egui::Color32::from_rgb(177, 193, 207)),
+                            );
+                            ui.add_space(28.0);
+                            section_card(ui, &mut |ui| {
+                                ui.label(
+                                    egui::RichText::new("КАТАЛОГ СЦЕНАРИЕВ")
+                                        .size(10.0)
+                                        .strong()
+                                        .color(egui::Color32::from_rgb(105, 164, 199)),
+                                );
+                                ui.add_space(8.0);
+                                ui.label(
+                                    egui::RichText::new("Библиотека производственных задач")
+                                        .size(19.0)
+                                        .strong()
+                                        .color(egui::Color32::WHITE),
+                                );
+                                ui.add_space(5.0);
+                                ui.label(
+                                    egui::RichText::new("Каталог, загрузка сценариев и система прохождения заданий будут добавлены отдельным этапом.")
+                                        .size(12.0)
+                                        .color(egui::Color32::from_rgb(165, 182, 198)),
+                                );
+                            });
                         }
                         MenuPage::Settings => {
-                            ui.heading("Настройки");
-                            ui.label("Глобальные настройки приложения.");
-                            ui.add_space(20.0);
-                            ui.label("Графика");
-                            ui.label("Разрешение и вертикальная синхронизация — следующий этап настройки.");
-                            ui.add_space(12.0);
-                            ui.label("Управление");
-                            ui.label("Назначение клавиш и чувствительность камеры.");
-                            ui.add_space(12.0);
-                            ui.label("Интерфейс");
-                            ui.label("Язык и масштаб интерфейса.");
+                            ui.label(
+                                egui::RichText::new("APPLICATION")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(105, 164, 199)),
+                            );
+                            ui.add_space(10.0);
+                            ui.heading(
+                                egui::RichText::new("Настройки")
+                                    .size(30.0)
+                                    .strong()
+                                    .color(egui::Color32::WHITE),
+                            );
+                            ui.add_space(8.0);
+                            ui.label(
+                                egui::RichText::new("Параметры приложения и будущие настройки рабочей среды.")
+                                    .size(14.0)
+                                    .color(egui::Color32::from_rgb(177, 193, 207)),
+                            );
+                            ui.add_space(24.0);
+                            for (name, subtitle, detail) in [
+                                ("Графика", "ОТОБРАЖЕНИЕ", "Разрешение, вертикальная синхронизация и качество визуализации."),
+                                ("Управление", "ВВОД", "Назначение клавиш, скорость перемещения и чувствительность камеры."),
+                                ("Интерфейс", "ПЕРСОНАЛИЗАЦИЯ", "Язык приложения, масштаб и параметры оформления."),
+                            ] {
+                                section_card(ui, &mut |ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.vertical(|ui| {
+                                            ui.label(
+                                                egui::RichText::new(subtitle)
+                                                    .size(9.0)
+                                                    .strong()
+                                                    .color(egui::Color32::from_rgb(105, 164, 199)),
+                                            );
+                                            ui.label(
+                                                egui::RichText::new(name)
+                                                    .size(17.0)
+                                                    .strong()
+                                                    .color(egui::Color32::WHITE),
+                                            );
+                                            ui.label(
+                                                egui::RichText::new(detail)
+                                                    .size(11.0)
+                                                    .color(egui::Color32::from_rgb(165, 182, 198)),
+                                            );
+                                        });
+                                        ui.with_layout(
+                                            egui::Layout::right_to_left(egui::Align::Center),
+                                            |ui| {
+                                                ui.label(
+                                                    egui::RichText::new("СКОРО")
+                                                        .size(9.0)
+                                                        .strong()
+                                                        .color(egui::Color32::from_rgb(133, 157, 176)),
+                                                );
+                                            },
+                                        );
+                                    });
+                                });
+                                ui.add_space(10.0);
+                            }
                         }
                         MenuPage::About => {
-                            ui.heading("О программе");
-                            ui.add_space(18.0);
-                            egui::Frame::new()
-                                .fill(egui::Color32::from_rgb(25, 34, 45))
-                                .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(58, 76, 96)))
-                                .corner_radius(egui::CornerRadius::same(12))
-                                .inner_margin(egui::Margin::same(24))
-                                .show(ui, |ui| {
-                                    ui.horizontal(|ui| {
-                                        let (avatar_rect, _) = ui.allocate_exact_size(
-                                            egui::vec2(88.0, 88.0),
-                                            egui::Sense::hover(),
+                            ui.label(
+                                egui::RichText::new("PRODUCT INFORMATION")
+                                    .size(10.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(105, 164, 199)),
+                            );
+                            ui.add_space(10.0);
+                            ui.heading(
+                                egui::RichText::new("О программе")
+                                    .size(30.0)
+                                    .strong()
+                                    .color(egui::Color32::WHITE),
+                            );
+                            ui.add_space(24.0);
+                            section_card(ui, &mut |ui| {
+                                ui.horizontal(|ui| {
+                                    let (avatar_rect, _) = ui.allocate_exact_size(
+                                        egui::vec2(76.0, 76.0),
+                                        egui::Sense::hover(),
+                                    );
+                                    ui.painter().rect_filled(
+                                        avatar_rect,
+                                        egui::CornerRadius::same(12),
+                                        egui::Color32::from_rgb(35, 112, 157),
+                                    );
+                                    ui.painter().text(
+                                        avatar_rect.center(),
+                                        egui::Align2::CENTER_CENTER,
+                                        "CNC",
+                                        egui::FontId::proportional(20.0),
+                                        egui::Color32::WHITE,
+                                    );
+                                    ui.add_space(15.0);
+                                    ui.vertical(|ui| {
+                                        ui.label(
+                                            egui::RichText::new("CNC Simulator")
+                                                .size(21.0)
+                                                .strong()
+                                                .color(egui::Color32::WHITE),
                                         );
-                                        ui.painter().circle_filled(
-                                            avatar_rect.center(),
-                                            44.0,
-                                            egui::Color32::from_rgb(42, 105, 148),
+                                        ui.label(
+                                            egui::RichText::new(format!(
+                                                "Версия {} · Development build",
+                                                env!("CARGO_PKG_VERSION")
+                                            ))
+                                            .size(11.0)
+                                            .color(egui::Color32::from_rgb(165, 182, 198)),
                                         );
-                                        ui.painter().text(
-                                            avatar_rect.center(),
-                                            egui::Align2::CENTER_CENTER,
-                                            "F",
-                                            egui::FontId::proportional(42.0),
-                                            egui::Color32::WHITE,
+                                        ui.add_space(7.0);
+                                        ui.label(
+                                            egui::RichText::new("Автор проекта: FYURi4")
+                                                .size(13.0)
+                                                .color(egui::Color32::from_rgb(220, 230, 238)),
                                         );
-                                        ui.add_space(18.0);
-                                        ui.vertical(|ui| {
-                                            ui.label(egui::RichText::new("CNC Simulator").size(23.0).strong());
-                                            ui.label(egui::RichText::new(format!("Версия {}", env!("CARGO_PKG_VERSION"))).color(egui::Color32::from_rgb(180, 198, 215)));
-                                            ui.add_space(8.0);
-                                            ui.label(egui::RichText::new("Создатель").color(egui::Color32::from_rgb(165, 185, 204)));
-                                            ui.label(egui::RichText::new("FYURi4").size(19.0).strong());
-                                            ui.hyperlink_to("Профиль GitHub", "https://github.com/FYURi4");
-                                        });
+                                        ui.hyperlink_to("GitHub · Профиль разработчика", "https://github.com/FYURi4");
                                     });
-                                    ui.add_space(20.0);
-                                    ui.separator();
-                                    ui.label("Разрабатываемая платформа для проектирования производственных пространств и симуляции ЧПУ.");
-                                    ui.add_space(8.0);
-                                    ui.hyperlink_to("Исходный код проекта", "https://github.com/FYURi4/cnc-simulator");
-                                    ui.label(egui::RichText::new("Аватар профиля: GitHub-профиль создателя").size(11.0).color(egui::Color32::from_rgb(155, 174, 193)));
                                 });
+                                ui.add_space(18.0);
+                                ui.separator();
+                                ui.add_space(12.0);
+                                ui.label(
+                                    egui::RichText::new("Среда для проектирования производственных пространств, работы с объектами и развития инструментов CNC-симуляции.")
+                                        .size(12.0)
+                                        .color(egui::Color32::from_rgb(177, 193, 207)),
+                                );
+                                ui.add_space(8.0);
+                                ui.hyperlink_to("Исходный код и развитие проекта →", "https://github.com/FYURi4/cnc-simulator");
+                            });
                         }
                     }
-                        });
                 });
             None
         });
