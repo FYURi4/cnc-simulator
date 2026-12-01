@@ -32,6 +32,7 @@ pub enum TransformMode {
     Translate,
     Rotate,
     Scale,
+    Transform,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
