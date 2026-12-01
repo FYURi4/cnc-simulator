@@ -141,7 +141,18 @@ impl App {
                     ui.add_space(36.0);
                     match page {
                         MenuPage::Home => {
-                            ui.label(egui::RichText::new("INDUSTRIAL WORKSPACE").size(12.0).strong().color(egui::Color32::from_rgb(126, 164, 196)));
+                            egui::Frame::new()
+                                .fill(egui::Color32::from_rgba_unmultiplied(5, 9, 14, 225))
+                                .inner_margin(egui::Margin::symmetric(12, 7))
+                                .corner_radius(egui::CornerRadius::same(4))
+                                .show(ui, |ui| {
+                                    ui.label(
+                                        egui::RichText::new("INDUSTRIAL WORKSPACE")
+                                            .size(12.0)
+                                            .strong()
+                                            .color(egui::Color32::from_rgb(225, 237, 247)),
+                                    );
+                                });
                             ui.add_space(12.0);
                             ui.label(egui::RichText::new("Добро пожаловать").size(36.0).strong().color(egui::Color32::WHITE));
                             ui.add_space(8.0);
@@ -176,13 +187,34 @@ impl App {
                                         egui::Color32::from_rgb(76, 145, 190),
                                     ))
                                     .corner_radius(egui::CornerRadius::same(6));
-                                    if ui.add_sized([250.0, 46.0], open_button).clicked() {
+                                    let button_width = ui.available_width();
+                                    if ui.add_sized([button_width, 46.0], open_button).clicked() {
                                         action = MenuAction::Page(MenuPage::Editor);
                                     }
                                 });
                             ui.add_space(16.0);
-                            ui.label(egui::RichText::new("Последняя сессия").size(14.0).strong().color(egui::Color32::from_rgb(190, 207, 222)));
-                            ui.label(egui::RichText::new("Пока нет сохранённых сессий").color(egui::Color32::GRAY));
+                            egui::Frame::new()
+                                .fill(egui::Color32::from_rgba_unmultiplied(7, 15, 24, 218))
+                                .stroke(egui::Stroke::new(
+                                    1.0_f32,
+                                    egui::Color32::from_rgba_unmultiplied(110, 145, 174, 90),
+                                ))
+                                .corner_radius(egui::CornerRadius::same(6))
+                                .inner_margin(egui::Margin::symmetric(12, 9))
+                                .show(ui, |ui| {
+                                    ui.label(
+                                        egui::RichText::new("Последняя сессия")
+                                            .size(14.0)
+                                            .strong()
+                                            .color(egui::Color32::from_rgb(235, 242, 248)),
+                                    );
+                                    ui.add_space(3.0);
+                                    ui.label(
+                                        egui::RichText::new("Пока нет сохранённых сессий")
+                                            .size(13.0)
+                                            .color(egui::Color32::from_rgb(185, 202, 217)),
+                                    );
+                                });
                         }
                         MenuPage::Editor => {
                             ui.label(egui::RichText::new("EDITOR").size(12.0).strong().color(egui::Color32::from_rgb(126, 164, 196)));
