@@ -150,6 +150,7 @@ impl App {
                             }
                         }
                     }
+                    self.refresh_edit_transform_mesh(op.entity);
                     return;
                 }
 
@@ -427,6 +428,21 @@ impl App {
                     state.camera.right() * delta.x * units_per_pixel
                         - state.camera.up() * delta.y * units_per_pixel
                 };
+                if let Some(vertices) = &operation.edit_start_vertices {
+                    if let Some(matrix) = self.scene.global_matrix(operation.entity) {
+                        let inverse = matrix.inverse();
+                        if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(operation.entity) {
+                            mesh.vertices.clone_from(vertices);
+                            for index in &operation.selected_indices {
+                                let Some(vertex) = mesh.vertices.get_mut(*index) else { continue; };
+                                let world = matrix.transform_point3(vertices[*index]);
+                                *vertex = inverse.transform_point3(world + world_delta);
+                            }
+                        }
+                    }
+                    self.refresh_edit_transform_mesh(operation.entity);
+                    return;
+                }
                 let local_delta =
                     if let Some(parent) = self.scene.world.get::<Parent>(operation.entity) {
                         if let Some(parent_matrix) = self.scene.global_matrix(parent.0) {
@@ -465,6 +481,24 @@ impl App {
                     .axis
                     .unwrap_or_else(|| state.camera.forward())
                     .normalize();
+                if let Some(vertices) = &operation.edit_start_vertices {
+                    if let Some(matrix) = self.scene.global_matrix(operation.entity) {
+                        let inverse = matrix.inverse();
+                        let rotation = Quat::from_axis_angle(axis, angle);
+                        if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(operation.entity) {
+                            mesh.vertices.clone_from(vertices);
+                            for index in &operation.selected_indices {
+                                let Some(vertex) = mesh.vertices.get_mut(*index) else { continue; };
+                                let world = matrix.transform_point3(vertices[*index]);
+                                *vertex = inverse.transform_point3(
+                                    operation.pivot_world + rotation * (world - operation.pivot_world)
+                                );
+                            }
+                        }
+                    }
+                    self.refresh_edit_transform_mesh(operation.entity);
+                    return;
+                }
                 let new_rot = self.world_rotation_delta_local(
                     operation.entity,
                     operation.start_rotation,
@@ -495,6 +529,28 @@ impl App {
                     delta.x * 0.01
                 };
                 let factor = (1.0 + scale_delta).max(0.01);
+                if let Some(vertices) = &operation.edit_start_vertices {
+                    let axis = operation.axis.unwrap_or(Vec3::ZERO).normalize_or_zero();
+                    if let Some(matrix) = self.scene.global_matrix(operation.entity) {
+                        let inverse = matrix.inverse();
+                        if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(operation.entity) {
+                            mesh.vertices.clone_from(vertices);
+                            for index in &operation.selected_indices {
+                                let Some(vertex) = mesh.vertices.get_mut(*index) else { continue; };
+                                let world = matrix.transform_point3(vertices[*index]);
+                                let offset = world - operation.pivot_world;
+                                let scaled = if axis == Vec3::ZERO {
+                                    offset * factor
+                                } else {
+                                    offset + axis * (offset.dot(axis) * (factor - 1.0))
+                                };
+                                *vertex = inverse.transform_point3(operation.pivot_world + scaled);
+                            }
+                        }
+                    }
+                    self.refresh_edit_transform_mesh(operation.entity);
+                    return;
+                }
                 let new_scale = match operation.axis_index {
                     Some(0) => Vec3::new(
                         operation.start_scale.x * factor,
