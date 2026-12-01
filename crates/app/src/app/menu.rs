@@ -1,6 +1,7 @@
 use crate::app::{App, AppMode, MenuPage};
 use crate::editor::create_gizmo_objects;
 use crate::io::{build_default_scene, capture_snapshot};
+use crate::project::ProjectLayout;
 
 #[derive(Clone, Copy)]
 enum MenuAction {
@@ -14,31 +15,85 @@ impl App {
     pub(super) fn render_main_menu(&mut self) -> bool {
         let page = self.menu_page;
         let mut action = MenuAction::None;
+        let background_image = if self.menu_background.is_none() {
+            ProjectLayout::default_workspace()
+                .ok()
+                .and_then(|workspace| {
+                    ["background.png", "background.jpg", "background.jpeg"]
+                        .iter()
+                        .find_map(|name| {
+                            image::open(workspace.assets.join("UI").join("MainMenu").join(name))
+                                .ok()
+                        })
+                })
+                .map(|decoded| {
+                    let rgba = decoded.to_rgba8();
+                    egui::ColorImage::from_rgba_unmultiplied(
+                        [rgba.width() as usize, rgba.height() as usize],
+                        rgba.as_raw(),
+                    )
+                })
+        } else {
+            None
+        };
+        let mut loaded_texture = None;
+        let existing_texture = self.menu_background.as_ref();
         let state = self
             .state
             .as_mut()
             .expect("renderer initialized before menu");
         let result = state.render_with_ui(|ctx| {
+            if let Some(image) = background_image.take() {
+                loaded_texture = Some(ctx.load_texture(
+                    "main_menu_background",
+                    image,
+                    egui::TextureOptions::LINEAR,
+                ));
+            }
+
             let screen = ctx.screen_rect();
             let painter = ctx.layer_painter(egui::LayerId::background());
-            painter.rect_filled(screen, 0.0, egui::Color32::from_rgb(15, 20, 28));
-            // Static, lightweight industrial motif. The final branded background
-            // image can replace this artwork without changing menu navigation.
-            let accent = egui::Color32::from_rgb(38, 53, 69);
-            painter.rect_filled(
-                egui::Rect::from_min_size(
-                    egui::pos2(screen.right() - 330.0, screen.top()),
-                    egui::vec2(330.0, screen.height()),
-                ),
-                0.0,
-                egui::Color32::from_rgb(19, 27, 37),
-            );
-            for i in 0..7 {
-                let x = screen.right() - 310.0 + i as f32 * 48.0;
-                painter.line_segment(
-                    [egui::pos2(x, screen.top()), egui::pos2(x, screen.bottom())],
-                    egui::Stroke::new(1.0, accent),
+            if let Some(texture) = existing_texture.or(loaded_texture.as_ref()) {
+                // Crop the longer image dimension so the background fills the
+                // window without stretching the user's photograph.
+                let image_size = texture.size_vec2();
+                let image_aspect = image_size.x / image_size.y.max(1.0);
+                let screen_size = screen.size();
+                let screen_aspect = screen_size.x / screen_size.y.max(1.0);
+                let uv = if image_aspect > screen_aspect {
+                    let visible = screen_aspect / image_aspect;
+                    egui::Rect::from_min_max(
+                        egui::pos2((1.0 - visible) * 0.5, 0.0),
+                        egui::pos2((1.0 + visible) * 0.5, 1.0),
+                    )
+                } else {
+                    let visible = image_aspect / screen_aspect;
+                    egui::Rect::from_min_max(
+                        egui::pos2(0.0, (1.0 - visible) * 0.5),
+                        egui::pos2(1.0, (1.0 + visible) * 0.5),
+                    )
+                };
+                painter.image(texture.id(), screen, uv, egui::Color32::WHITE);
+                painter.rect_filled(screen, 0.0, egui::Color32::from_black_alpha(132));
+            } else {
+                // Fallback artwork remains available when no custom photo exists.
+                painter.rect_filled(screen, 0.0, egui::Color32::from_rgb(15, 20, 28));
+                let accent = egui::Color32::from_rgb(38, 53, 69);
+                painter.rect_filled(
+                    egui::Rect::from_min_size(
+                        egui::pos2(screen.right() - 330.0, screen.top()),
+                        egui::vec2(330.0, screen.height()),
+                    ),
+                    0.0,
+                    egui::Color32::from_rgb(19, 27, 37),
                 );
+                for i in 0..7 {
+                    let x = screen.right() - 310.0 + i as f32 * 48.0;
+                    painter.line_segment(
+                        [egui::pos2(x, screen.top()), egui::pos2(x, screen.bottom())],
+                        egui::Stroke::new(1.0, accent),
+                    );
+                }
             }
 
             egui::SidePanel::left("main_menu_navigation")
@@ -150,6 +205,9 @@ impl App {
         if let Err(error) = result {
             eprintln!("Main menu render failed: {error:#}");
             return false;
+        }
+        if self.menu_background.is_none() {
+            self.menu_background = loaded_texture;
         }
 
         match action {
