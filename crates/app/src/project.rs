@@ -113,7 +113,7 @@ pub fn new_stable_id(prefix: &str) -> String {
     format!("{prefix}_{timestamp:032x}")
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct ProjectManifest {
     pub format: String,
     pub version: u32,
@@ -131,7 +131,7 @@ pub struct MapReference {
     pub path: String,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct MapFile {
     pub format: String,
     pub version: u32,
