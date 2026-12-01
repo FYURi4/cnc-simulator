@@ -219,14 +219,14 @@ impl App {
                         MenuPage::Editor => {
                             ui.label(egui::RichText::new("EDITOR").size(12.0).strong().color(egui::Color32::from_rgb(126, 164, 196)));
                             ui.add_space(12.0);
-                            ui.heading("Редактор карт");
-                            ui.label("Создавайте новые карты или открывайте существующие файлы .cncproj.");
+                            ui.heading("Редактор проектов");
+                            ui.label("Создавайте новые проекты или открывайте существующие проекты и карты.");
                             ui.add_space(24.0);
-                            if ui.add_sized([260.0, 48.0], egui::Button::new("Создать новую карту")).clicked() {
+                            if ui.add_sized([260.0, 48.0], egui::Button::new("Создать новый проект")).clicked() {
                                 action = MenuAction::EnterEditor;
                             }
                             ui.add_space(8.0);
-                            ui.label(egui::RichText::new("Открытие существующих карт доступно через File → Open Project после запуска редактора.").size(12.0).color(egui::Color32::GRAY));
+                            ui.label(egui::RichText::new("Открытие существующих проектов доступно через File → Open Project после запуска редактора.").size(12.0).color(egui::Color32::GRAY));
                         }
                         MenuPage::FreeRoom => {
                             ui.heading("Free Room");
