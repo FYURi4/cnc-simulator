@@ -1,6 +1,4 @@
 use crate::app::App;
-use crate::editor::create_gizmo_objects;
-use crate::io::{build_default_scene, capture_snapshot};
 use crate::project::ProjectLayout;
 use engine_render::state::State;
 use glam::Vec2;
@@ -44,17 +42,10 @@ impl ApplicationHandler for App {
             let size = window.inner_size();
             self.viewport_size = Vec2::new(size.width as f32, size.height as f32);
 
-            let mut state = pollster::block_on(State::new(window)).expect("init wgpu state");
-            let (grid, cursor) =
-                build_default_scene(&mut state, &mut self.scene, &mut self.render_map);
-            self.grid_entity = Some(grid);
-            self.cursor_entity = Some(cursor);
-            self.gizmo = Some(create_gizmo_objects(&mut state));
+            // The renderer and egui are initialized once, but no map scene,
+            // grid, gizmos, or simulation systems are created until a mode is chosen.
+            let state = pollster::block_on(State::new(window)).expect("init wgpu state");
             self.state = Some(state);
-
-            let snap = capture_snapshot(&mut self.scene);
-            self.history.record(snap);
-            self.saved_signature = Some(self.project_signature());
             if let Some(window) = &self.window {
                 window.request_redraw();
             }
@@ -102,6 +93,23 @@ impl ApplicationHandler for App {
         let is_mouse_input = matches!(&event, WindowEvent::MouseInput { .. });
         let is_mouse_wheel = matches!(&event, WindowEvent::MouseWheel { .. });
         let resp = self.state.as_mut().unwrap().handle_egui_event(&event);
+
+        // The title menu only processes window and egui events. Editor input
+        // routing is intentionally inactive until the user enters the editor.
+        if self.mode == crate::app::AppMode::MainMenu {
+            match event {
+                WindowEvent::CloseRequested => self.should_exit = true,
+                WindowEvent::Resized(size) => {
+                    self.viewport_size = Vec2::new(size.width as f32, size.height as f32);
+                    if let Some(state) = self.state.as_mut() {
+                        state.resize(size);
+                    }
+                }
+                WindowEvent::RedrawRequested if !self.render_frame() => event_loop.exit(),
+                _ => {}
+            }
+            return;
+        }
         if resp.consumed
             && !matches!(event, WindowEvent::RedrawRequested)
             && !is_tab
