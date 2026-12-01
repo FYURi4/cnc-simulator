@@ -121,6 +121,7 @@ pub struct ProjectManifest {
     pub name: String,
     pub active_map_id: String,
     pub maps: Vec<MapReference>,
+    pub grid_settings: crate::types::GridSettings,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
