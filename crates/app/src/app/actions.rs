@@ -262,12 +262,24 @@ impl App {
             crate::app::PendingOperation::NewProject
             | crate::app::PendingOperation::CloseProject => self.reset_to_new_project(),
             crate::app::PendingOperation::OpenProject => self.open_project_dialog(),
+            crate::app::PendingOperation::ReturnToMenu => {
+                self.mode = crate::app::AppMode::MainMenu;
+                self.menu_page = crate::app::MenuPage::Home;
+                if let Some(window) = &self.window {
+                    window.set_title("CNC Simulator");
+                    window.request_redraw();
+                }
+            }
             crate::app::PendingOperation::Exit => self.should_exit = true,
         }
     }
 
     pub(super) fn apply_ui_action(&mut self, action: UiAction) {
         match action {
+            UiAction::ReturnToMenu => {
+                self.request_operation(crate::app::PendingOperation::ReturnToMenu);
+                return;
+            }
             UiAction::Save => {
                 self.save_current_project();
                 return;
