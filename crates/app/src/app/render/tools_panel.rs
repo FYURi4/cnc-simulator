@@ -82,7 +82,8 @@ impl App {
                         (SelectTool::Lasso, "⌁", "Lasso Select"),
                         (SelectTool::Cursor, "⊕", "3D Cursor"),
                     ] {
-                        if ui.selectable_label(sel_tool == tool, icon)
+                        if ui
+                            .selectable_label(sel_tool == tool, icon)
                             .on_hover_text(tip)
                             .clicked()
                         {
