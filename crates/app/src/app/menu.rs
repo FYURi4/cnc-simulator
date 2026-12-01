@@ -43,6 +43,7 @@ impl App {
             .as_mut()
             .expect("renderer initialized before menu");
         let result = state.render_with_ui(|ctx| {
+            crate::app::theme::apply(ctx);
             if let Some(image) = background_image.take() {
                 loaded_texture = Some(ctx.load_texture(
                     "main_menu_background",
@@ -111,6 +112,7 @@ impl App {
                         (MenuPage::FreeRoom, "Free Room"),
                         (MenuPage::Scenarios, "Сценарии"),
                         (MenuPage::Settings, "Настройки"),
+                        (MenuPage::About, "О программе"),
                     ];
                     for (target, label) in items {
                         let selected = page == target;
@@ -253,7 +255,50 @@ impl App {
                             ui.label("Интерфейс");
                             ui.label("Язык и масштаб интерфейса.");
                         }
-                    }
+                    }                        MenuPage::About => {
+                            ui.heading("О программе");
+                            ui.add_space(18.0);
+                            egui::Frame::new()
+                                .fill(egui::Color32::from_rgb(25, 34, 45))
+                                .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(58, 76, 96)))
+                                .corner_radius(egui::CornerRadius::same(12))
+                                .inner_margin(egui::Margin::same(24))
+                                .show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        let (avatar_rect, _) = ui.allocate_exact_size(
+                                            egui::vec2(88.0, 88.0),
+                                            egui::Sense::hover(),
+                                        );
+                                        ui.painter().circle_filled(
+                                            avatar_rect.center(),
+                                            44.0,
+                                            egui::Color32::from_rgb(42, 105, 148),
+                                        );
+                                        ui.painter().text(
+                                            avatar_rect.center(),
+                                            egui::Align2::CENTER_CENTER,
+                                            "F",
+                                            egui::FontId::proportional(42.0),
+                                            egui::Color32::WHITE,
+                                        );
+                                        ui.add_space(18.0);
+                                        ui.vertical(|ui| {
+                                            ui.label(egui::RichText::new("CNC Simulator").size(23.0).strong());
+                                            ui.label(egui::RichText::new(format!("Версия {}", env!("CARGO_PKG_VERSION"))).color(egui::Color32::from_rgb(180, 198, 215)));
+                                            ui.add_space(8.0);
+                                            ui.label(egui::RichText::new("Создатель").color(egui::Color32::from_rgb(165, 185, 204)));
+                                            ui.label(egui::RichText::new("FYURi4").size(19.0).strong());
+                                            ui.hyperlink_to("Профиль GitHub", "https://github.com/FYURi4");
+                                        });
+                                    });
+                                    ui.add_space(20.0);
+                                    ui.separator();
+                                    ui.label("Разрабатываемая платформа для проектирования производственных пространств и симуляции ЧПУ.");
+                                    ui.add_space(8.0);
+                                    ui.hyperlink_to("Исходный код проекта", "https://github.com/FYURi4/cnc-simulator");
+                                    ui.label(egui::RichText::new("Аватар профиля: GitHub-профиль создателя").size(11.0).color(egui::Color32::from_rgb(155, 174, 193)));
+                                });
+                        }
                 });
             None
         });
