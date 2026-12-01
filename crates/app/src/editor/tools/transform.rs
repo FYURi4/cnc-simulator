@@ -83,6 +83,7 @@ impl App {
         let absolute = self.numeric_input_mode == NumericInputMode::Absolute;
 
         match op.mode {
+            TransformMode::Transform => return,
             TransformMode::Translate => {
                 let axis = op.axis.unwrap_or(Vec3::X).normalize();
                 let world_delta = if absolute {
@@ -408,6 +409,7 @@ impl App {
         }
 
         match operation.mode {
+            TransformMode::Transform => return,
             TransformMode::Translate => {
                 let units_per_pixel = 2.0 * state.camera.distance * (state.camera.fovy * 0.5).tan()
                     / self.viewport_size.y.max(1.0);
