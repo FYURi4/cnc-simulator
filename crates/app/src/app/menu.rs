@@ -3,6 +3,54 @@ use crate::editor::create_gizmo_objects;
 use crate::io::{build_default_scene, capture_snapshot};
 use crate::project::ProjectLayout;
 
+fn menu_button(
+    ui: &mut egui::Ui,
+    label: &str,
+    selected: bool,
+    height: f32,
+    default_fill: egui::Color32,
+) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(
+        egui::vec2(ui.available_width(), height),
+        egui::Sense::click(),
+    );
+    let fill = if selected {
+        egui::Color32::from_rgb(29, 65, 88)
+    } else if response.hovered() {
+        egui::Color32::from_rgb(25, 39, 52)
+    } else {
+        default_fill
+    };
+    let stroke = if selected {
+        egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(54, 117, 153))
+    } else {
+        egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(34, 47, 61))
+    };
+
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        painter.rect_filled(rect, egui::CornerRadius::same(6), fill);
+        painter.rect_stroke(
+            rect,
+            egui::CornerRadius::same(6),
+            stroke,
+            egui::StrokeKind::Inside,
+        );
+        painter.text(
+            egui::pos2(rect.left() + 14.0, rect.center().y),
+            egui::Align2::LEFT_CENTER,
+            label,
+            egui::FontId::proportional(13.0),
+            if selected {
+                egui::Color32::WHITE
+            } else {
+                egui::Color32::from_rgb(176, 190, 203)
+            },
+        );
+    }
+    response
+}
+
 #[derive(Clone, Copy)]
 enum MenuAction {
     None,
@@ -160,34 +208,12 @@ impl App {
                     ];
                     for (target, label, index) in items {
                         let selected = page == target;
-                        let fill = if selected {
-                            egui::Color32::from_rgb(29, 65, 88)
-                        } else {
-                            egui::Color32::TRANSPARENT
-                        };
-                        let text_color = if selected {
-                            egui::Color32::WHITE
-                        } else {
-                            egui::Color32::from_rgb(176, 190, 203)
-                        };
-                        let response = ui.add_sized(
-                            [ui.available_width(), 43.0],
-                            egui::Button::new(
-                                egui::RichText::new(format!("{}    {}", index, label))
-                                    .size(13.0)
-                                    .color(text_color),
-                            )
-                            .halign(egui::Align::LEFT)
-                            .fill(fill)
-                            .stroke(egui::Stroke::new(
-                                1.0,
-                                if selected {
-                                    egui::Color32::from_rgb(54, 117, 153)
-                                } else {
-                                    egui::Color32::TRANSPARENT
-                                },
-                            ))
-                            .corner_radius(egui::CornerRadius::same(6)),
+                        let response = menu_button(
+                            ui,
+                            &format!("{}    {}", index, label),
+                            selected,
+                            43.0,
+                            egui::Color32::TRANSPARENT,
                         );
                         if response.clicked() {
                             action = MenuAction::Page(target);
@@ -208,48 +234,28 @@ impl App {
                         (MenuPage::About, "О программе"),
                     ] {
                         let selected = page == target;
-                        if ui
-                            .add_sized(
-                                [ui.available_width(), 38.0],
-                                egui::Button::new(
-                                    egui::RichText::new(label)
-                                        .size(13.0)
-                                        .color(if selected {
-                                            egui::Color32::WHITE
-                                        } else {
-                                            egui::Color32::from_rgb(176, 190, 203)
-                                        }),
-                                )
-                                .halign(egui::Align::LEFT)
-                                .fill(if selected {
-                                    egui::Color32::from_rgb(29, 65, 88)
-                                } else {
-                                    egui::Color32::TRANSPARENT
-                                })
-                                .corner_radius(egui::CornerRadius::same(6)),
-                            )
-                            .clicked()
+                        if menu_button(
+                            ui,
+                            label,
+                            selected,
+                            38.0,
+                            egui::Color32::TRANSPARENT,
+                        )
+                        .clicked()
                         {
                             action = MenuAction::Page(target);
                         }
                     }
 
                     ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                        let exit = egui::Button::new(
-                            egui::RichText::new("Завершить работу")
-                                .size(12.0)
-                                .color(egui::Color32::from_rgb(205, 215, 224)),
+                        if menu_button(
+                            ui,
+                            "Завершить работу",
+                            false,
+                            38.0,
+                            egui::Color32::from_rgb(27, 35, 45),
                         )
-                        .halign(egui::Align::LEFT)
-                        .fill(egui::Color32::from_rgb(27, 35, 45))
-                        .stroke(egui::Stroke::new(
-                            1.0,
-                            egui::Color32::from_rgb(48, 61, 75),
-                        ))
-                        .corner_radius(egui::CornerRadius::same(6));
-                        if ui
-                            .add_sized([ui.available_width(), 38.0], exit)
-                            .clicked()
+                        .clicked()
                         {
                             action = MenuAction::Exit;
                         }
