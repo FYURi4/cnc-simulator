@@ -203,6 +203,21 @@ impl App {
                 self.selected,
                 &mut self.edit_handles,
             );
+
+            // The transform gizmo is stored outside the scene and must be
+            // hidden explicitly when a project is closed.
+            update_gizmo_positions(
+                state,
+                self.gizmo.as_ref(),
+                None,
+                &[],
+                EditMode::Object,
+                self.transform_mode,
+                &self.scene,
+                self.viewport_size,
+                self.transform_space,
+            );
+
             for (_, index) in &self.render_map {
                 state.set_object_transform(*index, glam::Mat4::from_scale(glam::Vec3::ZERO));
             }
@@ -218,6 +233,12 @@ impl App {
         self.history = History::new();
         self.history.record(capture_snapshot(&mut self.scene));
         self.saved_signature = Some(self.project_signature());
+
+        // UI actions are applied after the current frame was rendered.
+        // Queue another frame so the hidden handles and the new scene reach the GPU.
+        if let Some(window) = &self.window {
+            window.request_redraw();
+        }
     }
 
     fn finish_operation(&mut self, operation: crate::app::PendingOperation) {
