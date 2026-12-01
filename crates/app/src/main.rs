@@ -2,6 +2,7 @@ mod app;
 mod editor;
 mod geometry;
 mod io;
+mod project;
 mod types;
 mod ui;
 
