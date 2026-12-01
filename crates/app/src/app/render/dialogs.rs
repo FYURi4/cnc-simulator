@@ -40,14 +40,14 @@ impl App {
                     painter.circle_stroke(
                         to_screen(start),
                         (end - start).length() / pixels_per_point.max(1e-6),
-                        egui::Stroke::new(1.5, egui::Color32::WHITE),
+                        egui::Stroke::new(1.5_f32, egui::Color32::WHITE),
                     );
                 }
                 SelectTool::Lasso if selection_path.len() > 1 => {
                     let points: Vec<_> = selection_path.iter().map(|&point| to_screen(point)).collect();
                     painter.add(egui::Shape::line(
                         points,
-                        egui::Stroke::new(1.5, egui::Color32::WHITE),
+                        egui::Stroke::new(1.5_f32, egui::Color32::WHITE),
                     ));
                 }
                 _ => {
@@ -60,7 +60,7 @@ impl App {
                     painter.rect_stroke(
                         rect,
                         0.0,
-                        egui::Stroke::new(1.0, egui::Color32::WHITE),
+                        egui::Stroke::new(1.0_f32, egui::Color32::WHITE),
                         egui::StrokeKind::Outside,
                     );
                 }
