@@ -177,6 +177,7 @@ impl App {
                                     .size(13.0)
                                     .color(text_color),
                             )
+                            .halign(egui::Align::LEFT)
                             .fill(fill)
                             .stroke(egui::Stroke::new(
                                 1.0,
@@ -219,6 +220,7 @@ impl App {
                                             egui::Color32::from_rgb(176, 190, 203)
                                         }),
                                 )
+                                .halign(egui::Align::LEFT)
                                 .fill(if selected {
                                     egui::Color32::from_rgb(29, 65, 88)
                                 } else {
@@ -238,6 +240,7 @@ impl App {
                                 .size(12.0)
                                 .color(egui::Color32::from_rgb(205, 215, 224)),
                         )
+                        .halign(egui::Align::LEFT)
                         .fill(egui::Color32::from_rgb(27, 35, 45))
                         .stroke(egui::Stroke::new(
                             1.0,
@@ -281,8 +284,8 @@ impl App {
                 )
                 .show(ctx, |ui| {
                     let available = ui.available_size();
-                    let content_width = available.x.min(940.0);
-                    ui.set_max_width(content_width);
+                    // Use the full content column; page cards share equal side margins.
+                    ui.set_max_width(available.x);
 
                     ui.horizontal(|ui| {
                         ui.label(
@@ -312,14 +315,6 @@ impl App {
                                 .strong()
                                 .color(egui::Color32::from_rgb(176, 190, 203)),
                         );
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(
-                                egui::RichText::new("●  SYSTEM READY")
-                                    .size(9.0)
-                                    .strong()
-                                    .color(egui::Color32::from_rgb(113, 177, 151)),
-                            );
-                        });
                     });
                     ui.add_space(28.0);
                     ui.separator();
@@ -403,42 +398,7 @@ impl App {
                                     );
                                 });
                             });
-                            ui.add_space(18.0);
-                            ui.horizontal(|ui| {
-                                for (number, title, description) in [
-                                    ("01", "ПРОЕКТЫ", "Карты и рабочие сцены"),
-                                    ("02", "РЕДАКТОР", "Геометрия и компоновка"),
-                                    ("03", "СИМУЛЯЦИЯ", "Подготовка CNC-среды"),
-                                ] {
-                                    egui::Frame::new()
-                                        .fill(egui::Color32::from_rgba_unmultiplied(15, 24, 34, 225))
-                                        .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(39, 55, 70)))
-                                        .corner_radius(egui::CornerRadius::same(7))
-                                        .inner_margin(egui::Margin::same(15))
-                                        .show(ui, |ui| {
-                                            ui.set_min_width(150.0);
-                                            ui.label(
-                                                egui::RichText::new(number)
-                                                    .size(10.0)
-                                                    .strong()
-                                                    .color(egui::Color32::from_rgb(91, 158, 194)),
-                                            );
-                                            ui.add_space(8.0);
-                                            ui.label(
-                                                egui::RichText::new(title)
-                                                    .size(12.0)
-                                                    .strong()
-                                                    .color(egui::Color32::from_rgb(225, 234, 242)),
-                                            );
-                                            ui.label(
-                                                egui::RichText::new(description)
-                                                    .size(10.0)
-                                                    .color(egui::Color32::from_rgb(145, 164, 181)),
-                                            );
-                                        });
-                                    ui.add_space(8.0);
-                                }
-                            });
+
                         }
                         MenuPage::Editor => {
                             ui.label(
