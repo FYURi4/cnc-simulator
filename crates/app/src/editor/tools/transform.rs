@@ -78,6 +78,22 @@ impl App {
                     axis * value
                 };
 
+                if let Some(vertices) = &op.edit_start_vertices {
+                    if let Some(matrix) = self.scene.global_matrix(op.entity) {
+                        let inverse = matrix.inverse();
+                        if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(op.entity) {
+                            mesh.vertices.clone_from(vertices);
+                            for index in &op.selected_indices {
+                                if let Some(vertex) = mesh.vertices.get_mut(*index) {
+                                    let world = matrix.transform_point3(vertices[*index]);
+                                    *vertex = inverse.transform_point3(world + world_delta);
+                                }
+                            }
+                        }
+                    }
+                    return;
+                }
+
                 let local_delta = if let Some(parent) = self.scene.world.get::<Parent>(op.entity) {
                     if let Some(parent_matrix) = self.scene.global_matrix(parent.0) {
                         parent_matrix.inverse().transform_vector3(world_delta)
@@ -105,6 +121,26 @@ impl App {
                     .normalize();
 
                 let angle_rad = value.to_radians();
+                if let Some(vertices) = &op.edit_start_vertices {
+                    let delta_rotation = Quat::from_axis_angle(axis, angle_rad);
+                    if let Some(matrix) = self.scene.global_matrix(op.entity) {
+                        let inverse = matrix.inverse();
+                        if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(op.entity) {
+                            mesh.vertices.clone_from(vertices);
+                            for index in &op.selected_indices {
+                                if let Some(vertex) = mesh.vertices.get_mut(*index) {
+                                    let world = matrix.transform_point3(vertices[*index]);
+                                    let rotated = op.pivot_world
+                                        + delta_rotation * (world - op.pivot_world);
+                                    *vertex = inverse.transform_point3(rotated);
+                                }
+                            }
+                        }
+                    }
+                    return;
+                }
+
+
                 let parent_rotation = self.parent_world_rotation(op.entity);
                 let axis_in_parent = parent_rotation.inverse() * axis;
                 let rotation = if absolute {
@@ -137,6 +173,32 @@ impl App {
 
             TransformMode::Scale => {
                 if !absolute && value <= 0.0 {
+                    return;
+                }
+
+                if let Some(vertices) = &op.edit_start_vertices {
+                    let factor = value;
+                    let axis = op.axis.unwrap_or(Vec3::ZERO).normalize_or_zero();
+                    if factor.is_finite() && factor > 0.0 {
+                        if let Some(matrix) = self.scene.global_matrix(op.entity) {
+                            let inverse = matrix.inverse();
+                            if let Some(mut mesh) = self.scene.world.get_mut::<CustomMesh>(op.entity) {
+                                mesh.vertices.clone_from(vertices);
+                                for index in &op.selected_indices {
+                                    if let Some(vertex) = mesh.vertices.get_mut(*index) {
+                                        let world = matrix.transform_point3(vertices[*index]);
+                                        let offset = world - op.pivot_world;
+                                        let scaled = if axis == Vec3::ZERO {
+                                            offset * factor
+                                        } else {
+                                            offset + axis * (offset.dot(axis) * (factor - 1.0))
+                                        };
+                                        *vertex = inverse.transform_point3(op.pivot_world + scaled);
+                                    }
+                                }
+                            }
+                        }
+                    }
                     return;
                 }
 
