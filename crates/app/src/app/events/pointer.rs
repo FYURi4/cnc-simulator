@@ -1,8 +1,16 @@
 use crate::app::App;
 
-fn selection_contains(point: Vec2, start: Vec2, end: Vec2, tool: SelectTool, path: &[Vec2]) -> bool {
+fn selection_contains(
+    point: Vec2,
+    start: Vec2,
+    end: Vec2,
+    tool: SelectTool,
+    path: &[Vec2],
+) -> bool {
     match tool {
-        SelectTool::Circle => (point - start).length_squared() <= (end - start).length_squared(),
+        SelectTool::Circle => {
+            (point - start).length_squared() <= (end - start).length_squared()
+        }
         SelectTool::Lasso if path.len() >= 3 => {
             let mut inside = false;
             let mut j = path.len() - 1;
@@ -161,7 +169,7 @@ impl App {
                     }
                 } else {
                     match drag.mode {
-                        TransformMode::Transform => {},
+                        TransformMode::Transform => {}
                         TransformMode::Translate => {
                             let len_sq = drag.screen_axis_dir.length_squared();
                             if len_sq > 1.0 {
@@ -323,10 +331,14 @@ impl App {
                     self.input.lmb_down = false;
                     if let Some(start) = self.drag_start.take() {
                         if let Some(end) = self.drag_end.take() {
-                            let min_x = start.x.min(end.x);
-                            let max_x = start.x.max(end.x);
-                            let min_y = start.y.min(end.y);
-                            let max_y = start.y.max(end.y);
+                            if self.select_tool == SelectTool::Lasso
+                                && self
+                                    .selection_path
+                                    .last()
+                                    .is_none_or(|last| (*last - end).length_squared() > 0.1)
+                            {
+                                self.selection_path.push(end);
+                            }
                             let selection_path = self.selection_path.clone();
                             let selection_tool = self.select_tool;
                             let ctrl = self.input.keys.contains(&KeyCode::ControlLeft)
@@ -334,7 +346,10 @@ impl App {
                             if !ctrl {
                                 self.selected_elements.clear();
                             }
-                            if let Some(sel) = self.selected.filter(|_| self.edit_mode == EditMode::Edit) {
+                            if let Some(sel) = self
+                                .selected
+                                .filter(|_| self.edit_mode == EditMode::Edit)
+                            {
                                 if let Some(custom) = self.scene.world.get::<CustomMesh>(sel) {
                                     if let Some(gt) = self.scene.global_matrix(sel) {
                                         let kind =
@@ -350,7 +365,13 @@ impl App {
                                                         self.viewport_size,
                                                         world_v,
                                                     );
-                                                    if selection_contains(screen_v, start, end, selection_tool, &selection_path)
+                                                    if selection_contains(
+                                                        screen_v,
+                                                        start,
+                                                        end,
+                                                        selection_tool,
+                                                        &selection_path,
+                                                    )
                                                     {
                                                         self.selected_elements
                                                             .push(Selection::Vertex(i));
@@ -369,7 +390,13 @@ impl App {
                                                         self.viewport_size,
                                                         mid,
                                                     );
-                                                    if selection_contains(screen_mid, start, end, selection_tool, &selection_path)
+                                                    if selection_contains(
+                                                        screen_mid,
+                                                        start,
+                                                        end,
+                                                        selection_tool,
+                                                        &selection_path,
+                                                    )
                                                     {
                                                         self.selected_elements
                                                             .push(Selection::Edge(a, b));
@@ -389,7 +416,13 @@ impl App {
                                                         self.viewport_size,
                                                         world_center,
                                                     );
-                                                    if selection_contains(screen_center, start, end, selection_tool, &selection_path)
+                                                    if selection_contains(
+                                                        screen_center,
+                                                        start,
+                                                        end,
+                                                        selection_tool,
+                                                        &selection_path,
+                                                    )
                                                     {
                                                         self.selected_elements
                                                             .push(Selection::Face(face));
@@ -420,8 +453,15 @@ impl App {
                                         continue;
                                     };
                                     let world = matrix.w_axis.truncate();
-                                    let screen = world_to_screen(&state.camera, self.viewport_size, world);
-                                    if selection_contains(screen, start, end, selection_tool, &selection_path) {
+                                    let screen =
+                                        world_to_screen(&state.camera, self.viewport_size, world);
+                                    if selection_contains(
+                                        screen,
+                                        start,
+                                        end,
+                                        selection_tool,
+                                        &selection_path,
+                                    ) {
                                         let depth = (world - state.camera.position).length_squared();
                                         if best.is_none_or(|(_, best_depth)| depth < best_depth) {
                                             best = Some((*entity, depth));
