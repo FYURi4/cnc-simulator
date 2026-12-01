@@ -255,7 +255,8 @@ impl App {
                             ui.label("Интерфейс");
                             ui.label("Язык и масштаб интерфейса.");
                         }
-                    }                        MenuPage::About => {
+                        }
+                        MenuPage::About => {
                             ui.heading("О программе");
                             ui.add_space(18.0);
                             egui::Frame::new()
@@ -299,6 +300,7 @@ impl App {
                                     ui.label(egui::RichText::new("Аватар профиля: GitHub-профиль создателя").size(11.0).color(egui::Color32::from_rgb(155, 174, 193)));
                                 });
                         }
+                    }
                 });
             None
         });
