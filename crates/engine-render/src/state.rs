@@ -432,9 +432,11 @@ impl State {
         // Keep the near plane small for close-up CAD work and extend the far
         // plane to cover the configured grid and distant scene objects.
         self.camera.znear = (camera_distance * 0.001).clamp(1e-6, 0.01);
-        self.camera.zfar = (self.grid_extent * 2.0)
+        // The grid fade range expands at grazing angles, so keep enough
+        // far-plane coverage for those views as well.
+        self.camera.zfar = (self.grid_extent * 20.0)
             .max(camera_distance * 100.0)
-            .max(10.0);
+            .max(1_000.0);
         let mut uniform = CameraUniform::from_camera(
             &self.camera,
             self.grid_color,
