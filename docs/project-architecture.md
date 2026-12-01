@@ -2,10 +2,14 @@
 
 A `.cncproj` file is a complete map. There is no separate project manifest and no secondary `.cncmap` format.
 
-A workspace is a directory that groups maps and shared resources:
+On editor startup, the default workspace is initialized in the user's Documents directory:
+
+`Documents/CNC Simulator/`
+
+The workspace groups maps and shared resources:
 
 ```text
-MyWorkshop/
+CNC Simulator/
 ├── Maps/
 │   ├── MainWorkshop.cncproj
 │   ├── Factory.cncproj
@@ -15,15 +19,30 @@ MyWorkshop/
 │   ├── Models/
 │   ├── Textures/
 │   ├── Materials/
-│   ├── Scripts/
 │   ├── Sounds/
 │   ├── Animations/
 │   ├── Prefabs/
 │   └── UI/
+├── Scripts/
+│   └── Entities/
+│       └── table/
+│           ├── init.lua
+│           ├── cl_init.lua
+│           ├── shared.lua
+│           └── entity.json
 ├── Config/
 │   └── project.json
 └── Cache/
 ```
+
+The `Scripts/Entities/<entity_name>/` layout follows the Garry's Mod convention:
+
+- `init.lua` — server-side entity behavior.
+- `cl_init.lua` — client-side presentation and behavior.
+- `shared.lua` — shared entity definition and methods.
+- `entity.json` — entity metadata such as ID, display name, category, base class, model, and spawnability.
+
+The editor currently creates the workspace and the `Scripts/Entities` directory at startup. This is a directory/layout foundation; Lua execution, entity discovery/registration, and the entity editor integration are separate implementation steps.
 
 ## Ownership boundaries
 
@@ -31,6 +50,7 @@ MyWorkshop/
 - `Maps/` contains every map belonging to the workspace. Maps are independent files and can be opened individually.
 - `Assets/` contains reusable source resources shared by maps. A map instance references an asset; it does not own or duplicate the source file.
 - The asset registry assigns stable IDs to imported resources and stores workspace-relative paths.
+- `Scripts/` contains user-authored behavior scripts. Entity scripts live in their own folder under `Scripts/Entities/`.
 - Config stores workspace-wide defaults. Map-specific environment, lighting, and grid settings belong to the map file.
 - Cache is disposable generated data and must never be required to open a map.
 
