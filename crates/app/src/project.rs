@@ -86,18 +86,28 @@ impl ProjectLayout {
             self.config.clone(),
             self.cache.clone(),
         ] {
-            fs::create_dir_all(&directory)
-                .with_context(|| format!("Failed to create workspace directory {}", directory.display()))?;
+            fs::create_dir_all(&directory).with_context(|| {
+                format!(
+                    "Failed to create workspace directory {}",
+                    directory.display()
+                )
+            })?;
         }
 
         let registry_path = self.assets.join("asset_registry.json");
         if !registry_path.exists() {
-            fs::write(&registry_path, serde_json::to_vec_pretty(&AssetRegistry::default())?)?;
+            fs::write(
+                &registry_path,
+                serde_json::to_vec_pretty(&AssetRegistry::default())?,
+            )?;
         }
 
         let settings_path = self.config.join("project.json");
         if !settings_path.exists() {
-            fs::write(&settings_path, serde_json::to_vec_pretty(&ProjectSettings::default())?)?;
+            fs::write(
+                &settings_path,
+                serde_json::to_vec_pretty(&ProjectSettings::default())?,
+            )?;
         }
         Ok(())
     }
@@ -123,9 +133,9 @@ pub fn validate_name(name: &str) -> Result<()> {
     if trimmed.is_empty()
         || trimmed == "."
         || trimmed == ".."
-        || trimmed.chars().any(|ch| {
-            matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
-        })
+        || trimmed
+            .chars()
+            .any(|ch| matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*'))
     {
         anyhow::bail!("Map names must be valid file and folder names");
     }
