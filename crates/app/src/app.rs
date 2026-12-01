@@ -43,6 +43,7 @@ pub enum MenuPage {
 pub struct App {
     pub mode: AppMode,
     pub menu_page: MenuPage,
+    pub editor_initialized: bool,
     pub state: Option<State>,
     pub window: Option<Arc<Window>>,
     pub input: InputState,
@@ -135,6 +136,7 @@ impl App {
         Self {
             mode: AppMode::MainMenu,
             menu_page: MenuPage::Home,
+            editor_initialized: false,
             state: None,
             window: None,
             input: InputState::new(),
