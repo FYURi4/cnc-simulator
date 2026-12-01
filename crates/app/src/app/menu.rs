@@ -74,7 +74,7 @@ impl App {
                     )
                 };
                 painter.image(texture.id(), screen, uv, egui::Color32::WHITE);
-                painter.rect_filled(screen, 0.0, egui::Color32::from_black_alpha(132));
+                painter.rect_filled(screen, 0.0, egui::Color32::from_black_alpha(118));
             } else {
                 // Fallback artwork remains available when no custom photo exists.
                 painter.rect_filled(screen, 0.0, egui::Color32::from_rgb(15, 20, 28));
@@ -99,7 +99,7 @@ impl App {
             egui::SidePanel::left("main_menu_navigation")
                 .resizable(false)
                 .exact_width(250.0)
-                .frame(egui::Frame::new().fill(egui::Color32::from_rgb(18, 25, 34)).inner_margin(egui::Margin::same(24)))
+                .frame(egui::Frame::new().fill(egui::Color32::from_rgb(13, 20, 29)).inner_margin(egui::Margin::same(24)))
                 .show(ctx, |ui| {
                     ui.add_space(24.0);
                     ui.label(egui::RichText::new("CNC").size(30.0).strong().color(egui::Color32::WHITE));
@@ -115,9 +115,9 @@ impl App {
                     for (target, label) in items {
                         let selected = page == target;
                         let button = egui::Button::new(
-                            egui::RichText::new(label).size(16.0).color(if selected { egui::Color32::WHITE } else { egui::Color32::from_rgb(177, 190, 204) })
+                            egui::RichText::new(label).size(16.0).color(if selected { egui::Color32::WHITE } else { egui::Color32::from_rgb(207, 218, 229) })
                         )
-                        .fill(if selected { egui::Color32::from_rgb(48, 67, 87) } else { egui::Color32::TRANSPARENT })
+                        .fill(if selected { egui::Color32::from_rgb(37, 91, 128) } else { egui::Color32::TRANSPARENT })
                         .corner_radius(egui::CornerRadius::same(8))
                         .min_size(egui::vec2(198.0, 48.0));
                         if ui.add(button).clicked() {
@@ -130,7 +130,7 @@ impl App {
                             action = MenuAction::Exit;
                         }
                         ui.add_space(8.0);
-                        ui.label(egui::RichText::new("Industrial Simulation Platform").size(10.0).color(egui::Color32::GRAY));
+                        ui.label(egui::RichText::new("Industrial Simulation Platform").size(10.0).color(egui::Color32::from_rgb(174, 190, 205)));
                         ui.label(egui::RichText::new("CNC Simulator · Development").size(10.0).color(egui::Color32::GRAY));
                     });
                 });
@@ -145,20 +145,43 @@ impl App {
                             ui.add_space(12.0);
                             ui.label(egui::RichText::new("Добро пожаловать").size(36.0).strong().color(egui::Color32::WHITE));
                             ui.add_space(8.0);
-                            ui.label(egui::RichText::new("Создавайте производственные пространства, управляйте станками и проверяйте управляющие программы.").size(16.0).color(egui::Color32::from_rgb(181, 194, 207)));
+                            ui.label(egui::RichText::new("Создавайте производственные пространства, управляйте станками и проверяйте управляющие программы.").size(16.0).color(egui::Color32::from_rgb(218, 226, 235)));
                             ui.add_space(34.0);
-                            ui.group(|ui| {
-                                ui.set_min_width(420.0);
-                                ui.set_min_height(118.0);
-                                ui.add_space(8.0);
-                                ui.label(egui::RichText::new("Начать работу").size(20.0).strong());
-                                ui.add_space(12.0);
-                                if ui.add_sized([250.0, 46.0], egui::Button::new("Открыть редактор")).clicked() {
-                                    action = MenuAction::Page(MenuPage::Editor);
-                                }
-                            });
+                            egui::Frame::new()
+                                .fill(egui::Color32::from_rgba_unmultiplied(10, 22, 35, 205))
+                                .stroke(egui::Stroke::new(
+                                    1.0,
+                                    egui::Color32::from_rgba_unmultiplied(132, 170, 202, 105),
+                                ))
+                                .corner_radius(egui::CornerRadius::same(10))
+                                .inner_margin(egui::Margin::same(18))
+                                .show(ui, |ui| {
+                                    ui.set_min_width(420.0);
+                                    ui.set_min_height(118.0);
+                                    ui.label(
+                                        egui::RichText::new("Начать работу")
+                                            .size(20.0)
+                                            .strong()
+                                            .color(egui::Color32::WHITE),
+                                    );
+                                    ui.add_space(12.0);
+                                    let open_button = egui::Button::new(
+                                        egui::RichText::new("Открыть редактор")
+                                            .strong()
+                                            .color(egui::Color32::WHITE),
+                                    )
+                                    .fill(egui::Color32::from_rgb(35, 105, 153))
+                                    .stroke(egui::Stroke::new(
+                                        1.0,
+                                        egui::Color32::from_rgb(76, 145, 190),
+                                    ))
+                                    .corner_radius(egui::CornerRadius::same(6));
+                                    if ui.add_sized([250.0, 46.0], open_button).clicked() {
+                                        action = MenuAction::Page(MenuPage::Editor);
+                                    }
+                                });
                             ui.add_space(16.0);
-                            ui.label(egui::RichText::new("Последняя сессия").size(14.0).strong().color(egui::Color32::from_rgb(145, 164, 183)));
+                            ui.label(egui::RichText::new("Последняя сессия").size(14.0).strong().color(egui::Color32::from_rgb(190, 207, 222)));
                             ui.label(egui::RichText::new("Пока нет сохранённых сессий").color(egui::Color32::GRAY));
                         }
                         MenuPage::Editor => {
