@@ -140,7 +140,15 @@ impl App {
                 self.editing_entity = None;
                 self.edit_mode = EditMode::Object;
                 self.selected_elements.clear();
-                self.edit_handles.clear();
+                // Retire the previous edit-mode GPU handles before dropping their indices.
+                update_edit_handles(
+                    state,
+                    &mut self.scene,
+                    self.edit_mode,
+                    self.select_mode,
+                    self.selected,
+                    &mut self.edit_handles,
+                );
                 self.transform_operation = None;
                 self.history = History::new();
                 self.history.record(capture_snapshot(&mut self.scene));
@@ -175,7 +183,41 @@ impl App {
     }
 
     fn reset_to_new_project(&mut self) {
+        // Closing a project must leave Edit Mode before the old scene is removed.
+        // Edit handles are standalone GPU objects (not part of render_map), so
+        // clearing their indices alone leaves their last transforms visible.
+        self.edit_mode = EditMode::Object;
+        self.selected = None;
+        self.selected_elements.clear();
+        self.edit_mode_history_start = None;
+        self.transform_operation = None;
+        self.drag = None;
+        self.editing_entity = None;
+
         if let Some(state) = self.state.as_mut() {
+            update_edit_handles(
+                state,
+                &mut self.scene,
+                self.edit_mode,
+                self.select_mode,
+                self.selected,
+                &mut self.edit_handles,
+            );
+
+            // The transform gizmo is stored outside the scene and must be
+            // hidden explicitly when a project is closed.
+            update_gizmo_positions(
+                state,
+                self.gizmo.as_ref(),
+                None,
+                &[],
+                EditMode::Object,
+                self.transform_mode,
+                &self.scene,
+                self.viewport_size,
+                self.transform_space,
+            );
+
             for (_, index) in &self.render_map {
                 state.set_object_transform(*index, glam::Mat4::from_scale(glam::Vec3::ZERO));
             }
@@ -184,18 +226,19 @@ impl App {
             let (grid, cursor) = build_default_scene(state, &mut self.scene, &mut self.render_map);
             self.grid_entity = Some(grid);
             self.cursor_entity = Some(cursor);
+        } else {
+            self.edit_handles.clear();
         }
         self.current_project_path = None;
-        self.selected = None;
-        self.selected_elements.clear();
-        self.edit_handles.clear();
-        self.edit_mode = EditMode::Object;
-        self.transform_operation = None;
-        self.drag = None;
-        self.editing_entity = None;
         self.history = History::new();
         self.history.record(capture_snapshot(&mut self.scene));
         self.saved_signature = Some(self.project_signature());
+
+        // UI actions are applied after the current frame was rendered.
+        // Queue another frame so the hidden handles and the new scene reach the GPU.
+        if let Some(window) = &self.window {
+            window.request_redraw();
+        }
     }
 
     fn finish_operation(&mut self, operation: crate::app::PendingOperation) {

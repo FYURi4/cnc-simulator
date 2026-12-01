@@ -300,11 +300,17 @@ impl State {
         kind: ObjectKind,
         mesh_kind: Option<MeshKind>,
     ) -> usize {
-        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+        // Initialize the GPU uniform buffer with the same defaults as the CPU
+        // cache. The setters below intentionally skip unchanged values, so the
+        // buffer must never begin with undefined contents.
+        let initial_uniform = ObjectUniform {
+            model: glam::Mat4::IDENTITY.to_cols_array_2d(),
+            tint: [1.0, 1.0, 1.0, 1.0],
+        };
+        let buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("object_uniform"),
-            size: std::mem::size_of::<ObjectUniform>() as u64,
+            contents: bytemuck::bytes_of(&initial_uniform),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
         });
         let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("object_bg"),
@@ -377,6 +383,12 @@ impl State {
         if idx >= self.objects.len() {
             return;
         }
+        // Scene synchronization currently visits renderable objects every frame.
+        // Avoid submitting identical uniform data to the GPU when an object is static.
+        if self.objects[idx].model == mat {
+            return;
+        }
+
         self.objects[idx].model = mat;
         let u = ObjectUniform {
             model: mat.to_cols_array_2d(),
@@ -390,6 +402,11 @@ impl State {
         if idx >= self.objects.len() {
             return;
         }
+        // Selection and edit-handle synchronization may set the same tint repeatedly.
+        if self.objects[idx].tint == tint {
+            return;
+        }
+
         self.objects[idx].tint = tint;
         let u = ObjectUniform {
             model: self.objects[idx].model.to_cols_array_2d(),
@@ -415,9 +432,11 @@ impl State {
         // Keep the near plane small for close-up CAD work and extend the far
         // plane to cover the configured grid and distant scene objects.
         self.camera.znear = (camera_distance * 0.001).clamp(1e-6, 0.01);
-        self.camera.zfar = (self.grid_extent * 2.0)
+        // The grid fade range expands at grazing angles, so keep enough
+        // far-plane coverage for those views as well.
+        self.camera.zfar = (self.grid_extent * 20.0)
             .max(camera_distance * 100.0)
-            .max(10.0);
+            .max(1_000.0);
         let mut uniform = CameraUniform::from_camera(
             &self.camera,
             self.grid_color,
