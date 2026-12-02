@@ -148,6 +148,7 @@ dependencies = [
  "engine-render",
  "env_logger",
  "glam 0.30.10",
+ "image",
  "log",
  "pollster",
  "rfd",
@@ -1715,6 +1716,7 @@ dependencies = [
  "num-traits",
  "png",
  "tiff",
+ "zune-jpeg",
 ]
 
 [[package]]

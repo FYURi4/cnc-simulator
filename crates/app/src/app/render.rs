@@ -62,6 +62,9 @@ fn apply_tree_drop(scene: &mut Scene, drop: TreeDrop, grid: Option<Entity>) -> b
 
 impl App {
     pub(super) fn render_frame(&mut self) -> bool {
+        if self.mode == crate::app::AppMode::MainMenu {
+            return self.render_main_menu();
+        }
         self.update_scene_render_state();
 
         let mut ui_action = UiAction::None;

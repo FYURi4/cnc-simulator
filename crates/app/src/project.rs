@@ -92,6 +92,7 @@ impl ProjectLayout {
             self.assets.join("Animations"),
             self.assets.join("Prefabs"),
             self.assets.join("UI"),
+            self.assets.join("UI").join("MainMenu"),
             self.root.join("Scripts").join("Entities"),
             self.config.clone(),
             self.cache.clone(),

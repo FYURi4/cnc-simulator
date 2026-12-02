@@ -228,6 +228,7 @@ pub enum UiAction {
     OpenProject,
     CloseProject,
     Exit,
+    ReturnToMenu,
     ConfirmSavePending,
     ConfirmDiscardPending,
     CancelPending,
