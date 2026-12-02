@@ -28,3 +28,13 @@ The next steps are the map picker and recent projects, safe return-to-menu handl
 ## Main menu background image
 
 Place one image in the default workspace folder `Documents/CNC Simulator/Assets/UI/MainMenu/` and name it `background.png`, `background.jpg`, or `background.jpeg`. Recommended source: landscape 16:9 or 16:10, at least 1920×1080. Avoid putting important details near the edges because the image is cropped to cover different window aspect ratios. The menu applies a dark overlay for contrast.
+
+
+## Application settings (separate from Editor)
+
+Application-level preferences are stored in `Config/application.json` in the default CNC Simulator workspace. They are intentionally separate from editor preferences and currently affect only the main-menu shell.
+
+Implemented preference:
+- `menu_background_dim`: darkness overlay opacity for the main-menu background image (0.0–0.85).
+
+The Settings page saves changes automatically. Editor camera, viewport, grid, tools, panels and other editor-specific preferences remain in the editor settings system and are not changed by this file.
