@@ -14,6 +14,7 @@ enum MenuAction {
 impl App {
     pub(super) fn render_main_menu(&mut self) -> bool {
         let page = self.menu_page;
+        let mut application_settings = self.application_settings.clone();
         let mut action = MenuAction::None;
         let mut background_image = if self.menu_background.is_none() {
             ProjectLayout::default_workspace()
@@ -74,7 +75,13 @@ impl App {
                     )
                 };
                 painter.image(texture.id(), screen, uv, egui::Color32::WHITE);
-                painter.rect_filled(screen, 0.0, egui::Color32::from_black_alpha(118));
+                painter.rect_filled(
+                    screen,
+                    0.0,
+                    egui::Color32::from_black_alpha(
+                        (application_settings.menu_background_dim.clamp(0.0, 0.85) * 255.0) as u8,
+                    ),
+                );
             } else {
                 // Fallback artwork remains available when no custom photo exists.
                 painter.rect_filled(screen, 0.0, egui::Color32::from_rgb(15, 20, 28));
@@ -241,17 +248,52 @@ impl App {
                             ui.label(egui::RichText::new("Система сценариев будет подключена отдельным этапом.").color(egui::Color32::GRAY));
                         }
                         MenuPage::Settings => {
-                            ui.heading("Настройки");
-                            ui.label("Глобальные настройки приложения.");
-                            ui.add_space(20.0);
-                            ui.label("Графика");
-                            ui.label("Разрешение и вертикальная синхронизация — следующий этап настройки.");
-                            ui.add_space(12.0);
-                            ui.label("Управление");
-                            ui.label("Назначение клавиш и чувствительность камеры.");
-                            ui.add_space(12.0);
-                            ui.label("Интерфейс");
-                            ui.label("Язык и масштаб интерфейса.");
+                            ui.label(
+                                egui::RichText::new("APPLICATION")
+                                    .size(12.0)
+                                    .strong()
+                                    .color(egui::Color32::from_rgb(126, 164, 196)),
+                            );
+                            ui.add_space(8.0);
+                            ui.heading("Настройки приложения");
+                            ui.label("Эти параметры относятся только к главному меню и оболочке приложения.");
+                            ui.add_space(22.0);
+
+                            egui::Frame::group(ui.style())
+                                .fill(egui::Color32::from_rgba_unmultiplied(10, 22, 35, 215))
+                                .corner_radius(egui::CornerRadius::same(8))
+                                .inner_margin(egui::Margin::same(18))
+                                .show(ui, |ui| {
+                                    ui.set_max_width(620.0);
+                                    ui.label(egui::RichText::new("Внешний вид главного меню").size(17.0).strong().color(egui::Color32::WHITE));
+                                    ui.add_space(12.0);
+                                    ui.label("Затемнение фоновой фотографии");
+                                    let slider = egui::Slider::new(
+                                        &mut application_settings.menu_background_dim,
+                                        0.0..=0.85,
+                                    )
+                                    .show_value(true)
+                                    .custom_formatter(|value, _| format!("{:.0}%", value * 100.0));
+                                    ui.add(slider);
+                                    ui.label(
+                                        egui::RichText::new("Помогает сохранить читаемость текста поверх фотографии.")
+                                            .size(12.0)
+                                            .color(egui::Color32::from_rgb(180, 196, 211)),
+                                    );
+                                });
+
+                            ui.add_space(16.0);
+                            egui::Frame::group(ui.style())
+                                .fill(egui::Color32::from_rgba_unmultiplied(10, 22, 35, 215))
+                                .corner_radius(egui::CornerRadius::same(8))
+                                .inner_margin(egui::Margin::same(18))
+                                .show(ui, |ui| {
+                                    ui.label(egui::RichText::new("Настройки редактора").size(17.0).strong().color(egui::Color32::WHITE));
+                                    ui.add_space(6.0);
+                                    ui.label("Камера, управление, сетка, инструменты и панели настраиваются отдельно внутри редактора.");
+                                    ui.add_space(6.0);
+                                    ui.label(egui::RichText::new("Настройки приложения не изменяют параметры редактора.").size(12.0).color(egui::Color32::from_rgb(126, 190, 225)));
+                                });
                         }
                     }
                 });
@@ -263,6 +305,10 @@ impl App {
         }
         if self.menu_background.is_none() {
             self.menu_background = loaded_texture;
+        }
+        if application_settings != self.application_settings {
+            self.application_settings = application_settings;
+            self.application_settings.save();
         }
 
         match action {
