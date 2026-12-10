@@ -102,11 +102,30 @@
 ```bash
 git clone https://github.com/FYURi4/cnc-simulator.git
 cd cnc-simulator
-cargo run --release
+cargo run --release --bin CNCLauncher
 ```
 
 > [!TIP]
-> Для быстрой итерации во время разработки используйте `cargo run` без `--release`.
+> Для быстрой итерации во время разработки используйте `cargo run --bin CNCLauncher` без `--release`.
+
+### Отдельные приложения
+
+Сборка создаёт три независимых исполняемых файла:
+
+- `CNCLauncher.exe` — главное меню и запуск приложений.
+- `CNCEditor.exe` — самостоятельный редактор проектов.
+- `CNCRuntime.exe` — самостоятельное приложение Free Room и сценариев.
+
+В разработке их можно запускать отдельно:
+
+```bash
+cargo run --bin CNCLauncher
+cargo run --bin CNCEditor
+cargo run --bin CNCRuntime -- --mode free-room --language ru
+cargo run --bin CNCRuntime -- --mode scenario --language en
+```
+
+Язык лаунчера хранится в `Documents/CNC Simulator/Config/launcher.json` и передаётся Runtime при запуске. Язык редактора хранится отдельно в `Config/editor.json` и меняется в меню **Settings** самого редактора.
 
 ---
 

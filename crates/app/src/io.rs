@@ -1,4 +1,6 @@
+#[path = "io/persistence.rs"]
 mod persistence;
+#[path = "io/scene.rs"]
 mod scene;
 
 pub use persistence::{load_project, save_project, spawn_saved_node};

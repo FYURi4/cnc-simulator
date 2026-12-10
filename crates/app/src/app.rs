@@ -7,17 +7,25 @@ use std::sync::Arc;
 use std::time::Instant;
 use winit::window::Window;
 
+#[path = "app/actions.rs"]
 mod actions;
+#[path = "app/camera.rs"]
 mod camera;
+#[path = "app/events.rs"]
 mod events;
+#[path = "app/history.rs"]
 mod history;
+#[path = "app/menu.rs"]
 mod menu;
+#[path = "app/render.rs"]
 mod render;
-mod settings;
+#[path = "app/settings.rs"]
+pub mod settings;
+#[path = "app/workspace.rs"]
 mod workspace;
 
+use settings::{ApplicationSettings, EditorSettings, LauncherSettings};
 use workspace::{default_workspace, EditorTab};
-use settings::ApplicationSettings;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PendingOperation {
@@ -47,8 +55,11 @@ pub struct App {
     pub mode: AppMode,
     pub menu_page: MenuPage,
     pub editor_initialized: bool,
+    pub start_in_editor: bool,
     pub menu_background: Option<egui::TextureHandle>,
     pub application_settings: ApplicationSettings,
+    pub launcher_settings: LauncherSettings,
+    pub editor_settings: EditorSettings,
     pub state: Option<State>,
     pub window: Option<Arc<Window>>,
     pub input: InputState,
@@ -137,13 +148,22 @@ impl ViewDirection {
 }
 
 impl App {
+    pub fn new_editor() -> Self {
+        let mut app = Self::new();
+        app.start_in_editor = true;
+        app
+    }
+
     pub fn new() -> Self {
         Self {
             mode: AppMode::MainMenu,
             menu_page: MenuPage::Home,
             editor_initialized: false,
+            start_in_editor: false,
             menu_background: None,
             application_settings: ApplicationSettings::load(),
+            launcher_settings: LauncherSettings::load(),
+            editor_settings: EditorSettings::load(),
             state: None,
             window: None,
             input: InputState::new(),

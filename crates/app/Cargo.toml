@@ -2,6 +2,20 @@
 name = "app"
 version = "0.1.0"
 edition = "2021"
+autobins = false
+default-run = "CNCLauncher"
+
+[[bin]]
+name = "CNCLauncher"
+path = "src/main.rs"
+
+[[bin]]
+name = "CNCEditor"
+path = "src/bin/cnc-editor.rs"
+
+[[bin]]
+name = "CNCRuntime"
+path = "src/bin/cnc-runtime.rs"
 
 [dependencies]
 engine-core = { path = "../engine-core" }

@@ -4,13 +4,21 @@ use bevy_ecs::prelude::*;
 use engine_core::{Parent, Scene};
 use engine_render::mesh::Vertex;
 use glam::{Vec2, Vec3};
+#[path = "render/dialogs.rs"]
 mod dialogs;
+#[path = "render/dock.rs"]
 mod dock;
+#[path = "render/numeric_overlay.rs"]
 mod numeric_overlay;
+#[path = "render/outliner.rs"]
 mod outliner;
+#[path = "render/properties.rs"]
 mod properties;
+#[path = "render/scene.rs"]
 mod scene;
+#[path = "render/tools_panel.rs"]
 mod tools_panel;
+#[path = "render/top_bar.rs"]
 mod top_bar;
 use crate::editor::*;
 use crate::io::capture_snapshot;
@@ -123,6 +131,7 @@ impl App {
                 op.numeric_input.clone(),
             )
         });
+        let mut editor_language = self.editor_settings.language.clone();
         let state = self.state.as_mut().unwrap();
         let mut pending_vertex_update: Option<(Entity, Vec<Vertex>)> = None;
         let mut grid_extent_ui = state.grid_extent;
@@ -161,6 +170,7 @@ impl App {
                 self.current_project_path.is_some(),
                 &mut workspace,
                 &mut next_editor_tab_id,
+                &mut editor_language,
             );
 
             Self::draw_tools_panel(
@@ -225,6 +235,10 @@ impl App {
             viewport_rect
         });
 
+        if editor_language != self.editor_settings.language {
+            self.editor_settings.language = editor_language;
+            self.editor_settings.save();
+        }
         if numeric_input_mode != self.numeric_input_mode {
             self.numeric_input_mode = numeric_input_mode;
             self.numeric_input_mode.save();
