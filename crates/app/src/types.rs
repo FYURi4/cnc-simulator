@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::time::Instant;
 
-pub const SAVE_PATH: &str = "scene.json";
 pub const PI: f32 = std::f32::consts::PI;
 
 #[derive(Component, Clone, Copy)]
