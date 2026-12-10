@@ -336,7 +336,7 @@ impl App {
         true
     }
 
-    fn enter_editor(&mut self) {
+    pub(super) fn enter_editor(&mut self) {
         if self.editor_initialized {
             self.mode = AppMode::Editor;
             if let Some(window) = &self.window {
