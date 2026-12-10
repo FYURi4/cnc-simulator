@@ -1,4 +1,5 @@
 use crate::app::App;
+use std::process::Command;
 use crate::editor::*;
 use crate::io::*;
 use crate::project::ProjectLayout;
@@ -263,12 +264,18 @@ impl App {
             | crate::app::PendingOperation::CloseProject => self.reset_to_new_project(),
             crate::app::PendingOperation::OpenProject => self.open_project_dialog(),
             crate::app::PendingOperation::ReturnToMenu => {
-                self.mode = crate::app::AppMode::MainMenu;
-                self.menu_page = crate::app::MenuPage::Home;
-                if let Some(window) = &self.window {
-                    window.set_title("CNC Simulator");
-                    window.request_redraw();
+                if let Ok(executable) = std::env::current_exe() {
+                    if let Some(directory) = executable.parent() {
+                        let mut launcher = directory.join("CNCLauncher");
+                        if cfg!(target_os = "windows") {
+                            launcher.set_extension("exe");
+                        }
+                        if let Err(error) = Command::new(launcher).spawn() {
+                            eprintln!("Failed to return to launcher: {error}");
+                        }
+                    }
                 }
+                self.should_exit = true;
             }
             crate::app::PendingOperation::Exit => self.should_exit = true,
         }
