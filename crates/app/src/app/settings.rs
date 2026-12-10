@@ -64,7 +64,9 @@ pub struct LauncherSettings {
 
 impl Default for LauncherSettings {
     fn default() -> Self {
-        Self {\n            language: "ru".to_owned(),\n        }
+        Self {
+            language: "ru".to_owned(),
+        }
     }
 }
 
@@ -76,19 +78,25 @@ impl LauncherSettings {
     }
 
     pub fn load() -> Self {
-        let Some(path) = Self::path() else {\n            return Self::default();\n        };
+        let Some(path) = Self::path() else {
+            return Self::default();
+        };
         std::fs::read_to_string(path)
             .ok()
             .and_then(|json| serde_json::from_str::<Self>(&json).ok())
             .map(|mut settings| {
-                if settings.language != "en" {\n                    settings.language = "ru".to_owned();\n                }
+                if settings.language != "en" {
+                    settings.language = "ru".to_owned();
+                }
                 settings
             })
             .unwrap_or_default()
     }
 
     pub fn save(&self) {
-        let Some(path) = Self::path() else {\n            return;\n        };
+        let Some(path) = Self::path() else {
+            return;
+        };
         if let Some(parent) = path.parent() {
             if let Err(error) = std::fs::create_dir_all(parent) {
                 eprintln!("Failed to create launcher settings directory: {error}");
@@ -115,7 +123,9 @@ pub struct EditorSettings {
 
 impl Default for EditorSettings {
     fn default() -> Self {
-        Self { language: "ru".to_owned() }
+        Self {
+            language: "ru".to_owned(),
+        }
     }
 }
 
@@ -127,19 +137,25 @@ impl EditorSettings {
     }
 
     pub fn load() -> Self {
-        let Some(path) = Self::path() else { return Self::default(); };
+        let Some(path) = Self::path() else {
+            return Self::default();
+        };
         std::fs::read_to_string(path)
             .ok()
             .and_then(|json| serde_json::from_str::<Self>(&json).ok())
             .map(|mut settings| {
-                if settings.language != "en" { settings.language = "ru".to_owned(); }
+                if settings.language != "en" {
+                    settings.language = "ru".to_owned();
+                }
                 settings
             })
             .unwrap_or_default()
     }
 
     pub fn save(&self) {
-        let Some(path) = Self::path() else { return; };
+        let Some(path) = Self::path() else {
+            return;
+        };
         if let Some(parent) = path.parent() {
             if let Err(error) = std::fs::create_dir_all(parent) {
                 eprintln!("Failed to create editor settings directory: {error}");
