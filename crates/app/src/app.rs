@@ -47,6 +47,7 @@ pub struct App {
     pub mode: AppMode,
     pub menu_page: MenuPage,
     pub editor_initialized: bool,
+    pub start_in_editor: bool,
     pub menu_background: Option<egui::TextureHandle>,
     pub application_settings: ApplicationSettings,
     pub state: Option<State>,
@@ -137,11 +138,18 @@ impl ViewDirection {
 }
 
 impl App {
+    pub fn new_editor() -> Self {
+        let mut app = Self::new();
+        app.start_in_editor = true;
+        app
+    }
+
     pub fn new() -> Self {
         Self {
             mode: AppMode::MainMenu,
             menu_page: MenuPage::Home,
             editor_initialized: false,
+            start_in_editor: false,
             menu_background: None,
             application_settings: ApplicationSettings::load(),
             state: None,
