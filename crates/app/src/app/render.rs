@@ -123,6 +123,7 @@ impl App {
                 op.numeric_input.clone(),
             )
         });
+        let mut editor_language = self.editor_settings.language.clone();
         let state = self.state.as_mut().unwrap();
         let mut pending_vertex_update: Option<(Entity, Vec<Vertex>)> = None;
         let mut grid_extent_ui = state.grid_extent;
@@ -161,6 +162,7 @@ impl App {
                 self.current_project_path.is_some(),
                 &mut workspace,
                 &mut next_editor_tab_id,
+                &mut editor_language,
             );
 
             Self::draw_tools_panel(
@@ -225,6 +227,10 @@ impl App {
             viewport_rect
         });
 
+        if editor_language != self.editor_settings.language {
+            self.editor_settings.language = editor_language;
+            self.editor_settings.save();
+        }
         if numeric_input_mode != self.numeric_input_mode {
             self.numeric_input_mode = numeric_input_mode;
             self.numeric_input_mode.save();
