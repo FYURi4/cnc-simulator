@@ -17,7 +17,7 @@ mod settings;
 mod workspace;
 
 use workspace::{default_workspace, EditorTab};
-use settings::{ApplicationSettings, LauncherSettings};
+use settings::{ApplicationSettings, EditorSettings, LauncherSettings};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PendingOperation {
@@ -51,6 +51,7 @@ pub struct App {
     pub menu_background: Option<egui::TextureHandle>,
     pub application_settings: ApplicationSettings,
     pub launcher_settings: LauncherSettings,
+    pub editor_settings: EditorSettings,
     pub state: Option<State>,
     pub window: Option<Arc<Window>>,
     pub input: InputState,
@@ -154,6 +155,7 @@ impl App {
             menu_background: None,
             application_settings: ApplicationSettings::load(),
             launcher_settings: LauncherSettings::load(),
+            editor_settings: EditorSettings::load(),
             state: None,
             window: None,
             input: InputState::new(),
