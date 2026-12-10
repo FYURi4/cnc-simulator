@@ -29,7 +29,8 @@ pub fn save_project(scene: &mut Scene, path: &str, grid_settings: &GridSettings)
 #[derive(Deserialize)]
 struct LegacyProjectManifest {
     format: String,
-    version: u32,
+    #[serde(rename = "version")]
+    _version: u32,
     active_map_id: String,
     maps: Vec<LegacyMapReference>,
     grid_settings: GridSettings,
@@ -131,48 +132,6 @@ fn load_saved_scene(
     Ok((
         new_grid.ok_or_else(|| anyhow::anyhow!("Project does not contain a root Grid"))?,
         new_cursor.ok_or_else(|| anyhow::anyhow!("Project does not contain a 3D Cursor"))?,
-    ))
-}
-
-pub fn save_scene(scene: &mut Scene, path: &str) -> Result<()> {
-    let snap = capture_snapshot(scene);
-    let json = serde_json::to_string_pretty(&snap)?;
-    std::fs::write(path, json)?;
-    Ok(())
-}
-
-pub fn load_scene(
-    scene: &mut Scene,
-    render_map: &mut Vec<(Entity, usize)>,
-    state: &mut State,
-    path: &str,
-) -> Result<(Entity, Entity)> {
-    let data = fs::read_to_string(path)?;
-    let saved: SavedScene = serde_json::from_str(&data)?;
-
-    for (_, idx) in render_map.iter() {
-        state.set_object_transform(*idx, glam::Mat4::from_scale(glam::Vec3::ZERO));
-    }
-    render_map.clear();
-    despawn_all(scene);
-
-    let mut new_grid = None;
-    let mut new_cursor = None;
-    for node in saved.roots {
-        let is_grid = node.name == "Grid";
-        let is_cursor = node.name == "3D Cursor";
-        let entity = spawn_saved_node(scene, render_map, state, node, None);
-        if is_grid {
-            new_grid = Some(entity);
-        }
-        if is_cursor {
-            new_cursor = Some(entity);
-        }
-    }
-
-    Ok((
-        new_grid.ok_or_else(|| anyhow::anyhow!("No Grid found"))?,
-        new_cursor.ok_or_else(|| anyhow::anyhow!("No 3D Cursor found"))?,
     ))
 }
 
