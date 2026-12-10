@@ -3,6 +3,9 @@ use crate::editor::create_gizmo_objects;
 use crate::io::{build_default_scene, capture_snapshot};
 use crate::project::ProjectLayout;
 
+// Keep user-provided menu backgrounds within egui/wgpu's portable texture limit.
+const MAX_MENU_TEXTURE_SIDE: u32 = 2048;
+
 #[derive(Clone, Copy)]
 enum MenuAction {
     None,
@@ -28,6 +31,16 @@ impl App {
                         })
                 })
                 .map(|decoded| {
+                    // Large photographs can exceed the device's maximum texture
+                    // dimension and make egui panic during texture upload.
+                    // Downscale only when necessary; preserve the aspect ratio.
+                    let decoded = if decoded.width() > MAX_MENU_TEXTURE_SIDE
+                        || decoded.height() > MAX_MENU_TEXTURE_SIDE
+                    {
+                        decoded.thumbnail(MAX_MENU_TEXTURE_SIDE, MAX_MENU_TEXTURE_SIDE)
+                    } else {
+                        decoded
+                    };
                     let rgba = decoded.to_rgba8();
                     egui::ColorImage::from_rgba_unmultiplied(
                         [rgba.width() as usize, rgba.height() as usize],
@@ -168,7 +181,7 @@ impl App {
                             egui::Frame::new()
                                 .fill(egui::Color32::from_rgba_unmultiplied(10, 22, 35, 205))
                                 .stroke(egui::Stroke::new(
-                                    1.0,
+                                    1.0_f32,
                                     egui::Color32::from_rgba_unmultiplied(132, 170, 202, 105),
                                 ))
                                 .corner_radius(egui::CornerRadius::same(10))
