@@ -29,9 +29,18 @@ impl App {
         next_editor_tab_id: &mut u64,
         editor_language: &mut String,
     ) {
+        let file_label = editor_text(editor_language, "Файл", "File");
+        let add_label = editor_text(editor_language, "Добавить", "Add");
+        let edit_label = editor_text(editor_language, "Правка", "Edit");
+        let transform_label = editor_text(editor_language, "Трансформация", "Transform");
+        let settings_label = editor_text(editor_language, "Настройки", "Settings");
+        let grid_label = editor_text(editor_language, "Сетка", "Grid");
+        let view_label = editor_text(editor_language, "Вид", "View");
+        let window_label = editor_text(editor_language, "Окно", "Window");
+
         egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
-                ui.menu_button(editor_text(editor_language, "Файл", "File"), |ui| {
+                ui.menu_button(file_label, |ui| {
                     if ui.button("New Project").clicked() {
                         *ui_action = UiAction::NewProject;
                         ui.close();
@@ -69,7 +78,7 @@ impl App {
                         ui.close();
                     }
                 });
-                ui.menu_button(editor_text(editor_language, "Добавить", "Add"), |ui| {
+                ui.menu_button(add_label, |ui| {
                     if ui.button("Cube").clicked() {
                         *ui_action = UiAction::AddCube;
                         ui.close();
@@ -91,7 +100,7 @@ impl App {
                         ui.close();
                     }
                 });
-                ui.menu_button(editor_text(editor_language, "Правка", "Edit"), |ui| {
+                ui.menu_button(edit_label, |ui| {
                     if ui.button("Undo (Ctrl+Z)").clicked() {
                         *ui_action = UiAction::Undo;
                         ui.close();
@@ -114,12 +123,12 @@ impl App {
                         ui.close();
                     }
                 });
-                ui.menu_button(editor_text(editor_language, "Трансформация", "Transform"), |ui| {
+                ui.menu_button(transform_label, |ui| {
                     ui.label("Coordinate space");
                     ui.selectable_value(transform_space, TransformSpace::Global, "Global");
                     ui.selectable_value(transform_space, TransformSpace::Local, "Local");
                 });
-                ui.menu_button(editor_text(editor_language, "Настройки", "Settings"), |ui| {
+                ui.menu_button(settings_label, |ui| {
                     ui.label("Editor language");
                     egui::ComboBox::from_id_salt("editor_language")
                         .selected_text(if editor_language.as_str() == "en" {
@@ -146,7 +155,7 @@ impl App {
                         }
                     };
                 });
-                ui.menu_button(editor_text(editor_language, "Сетка", "Grid"), |ui| {
+                ui.menu_button(grid_label, |ui| {
                     ui.heading("Grid Settings");
                     ui.separator();
                     ui.checkbox(&mut grid_settings.visible, "Visible");
@@ -226,7 +235,7 @@ impl App {
                         );
                     });
                 });
-                ui.menu_button(editor_text(editor_language, "Вид", "View"), |ui| {
+                ui.menu_button(view_label, |ui| {
                     egui::ComboBox::from_id_salt("view_direction")
                         .selected_text(ui_view.label())
                         .show_ui(ui, |ui| {
@@ -243,7 +252,7 @@ impl App {
                         ui.close();
                     }
                 });
-                ui.menu_button(editor_text(editor_language, "Окно", "Window"), |ui| {
+                ui.menu_button(window_label, |ui| {
                     ui.heading("Editors");
                     ui.separator();
                     for kind in [
