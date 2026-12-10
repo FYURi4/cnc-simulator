@@ -1,5 +1,8 @@
+#[path = "geometry/gizmo.rs"]
 mod gizmo;
+#[path = "geometry/spatial.rs"]
 mod spatial;
+#[path = "geometry/topology.rs"]
 mod topology;
 
 pub use gizmo::{gizmo_axis_rotation, pick_gizmo, pick_gizmo_ring, pick_gizmo_scale};
