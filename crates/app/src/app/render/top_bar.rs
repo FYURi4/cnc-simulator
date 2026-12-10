@@ -27,10 +27,11 @@ impl App {
         has_project: bool,
         workspace: &mut egui_dock::DockState<EditorTab>,
         next_editor_tab_id: &mut u64,
+        editor_language: &mut String,
     ) {
         egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
             egui::MenuBar::new().ui(ui, |ui| {
-                ui.menu_button("File", |ui| {
+                ui.menu_button(editor_text(editor_language, "Файл", "File"), |ui| {
                     if ui.button("New Project").clicked() {
                         *ui_action = UiAction::NewProject;
                         ui.close();
@@ -68,7 +69,7 @@ impl App {
                         ui.close();
                     }
                 });
-                ui.menu_button("Add", |ui| {
+                ui.menu_button(editor_text(editor_language, "Добавить", "Add"), |ui| {
                     if ui.button("Cube").clicked() {
                         *ui_action = UiAction::AddCube;
                         ui.close();
@@ -90,7 +91,7 @@ impl App {
                         ui.close();
                     }
                 });
-                ui.menu_button("Edit", |ui| {
+                ui.menu_button(editor_text(editor_language, "Правка", "Edit"), |ui| {
                     if ui.button("Undo (Ctrl+Z)").clicked() {
                         *ui_action = UiAction::Undo;
                         ui.close();
@@ -113,12 +114,20 @@ impl App {
                         ui.close();
                     }
                 });
-                ui.menu_button("Transform", |ui| {
+                ui.menu_button(editor_text(editor_language, "Трансформация", "Transform"), |ui| {
                     ui.label("Coordinate space");
                     ui.selectable_value(transform_space, TransformSpace::Global, "Global");
                     ui.selectable_value(transform_space, TransformSpace::Local, "Local");
                 });
-                ui.menu_button("Settings", |ui| {
+                ui.menu_button(editor_text(editor_language, "Настройки", "Settings"), |ui| {
+                    ui.heading(editor_text(editor_language, "Язык интерфейса редактора", "Editor interface language"));
+                    egui::ComboBox::from_id_salt("editor_language")
+                        .selected_text(if editor_language == "en" { "English" } else { "Русский" })
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(editor_language, "ru".to_owned(), "Русский");
+                            ui.selectable_value(editor_language, "en".to_owned(), "English");
+                        });
+                    ui.separator();
                     ui.heading("Numeric Transform Input");
                     ui.separator();
                     ui.radio_value(numeric_input_mode, NumericInputMode::Absolute, "Absolute");
@@ -133,7 +142,7 @@ impl App {
                         }
                     };
                 });
-                ui.menu_button("Space", |ui| {
+                ui.menu_button(editor_text(editor_language, "Сетка", "Grid"), |ui| {
                     ui.heading("Grid Settings");
                     ui.separator();
                     ui.checkbox(&mut grid_settings.visible, "Visible");
@@ -213,7 +222,7 @@ impl App {
                         );
                     });
                 });
-                ui.menu_button("View", |ui| {
+                ui.menu_button(editor_text(editor_language, "Вид", "View"), |ui| {
                     egui::ComboBox::from_id_salt("view_direction")
                         .selected_text(ui_view.label())
                         .show_ui(ui, |ui| {
@@ -230,7 +239,7 @@ impl App {
                         ui.close();
                     }
                 });
-                ui.menu_button("Window", |ui| {
+                ui.menu_button(editor_text(editor_language, "Окно", "Window"), |ui| {
                     ui.heading("Editors");
                     ui.separator();
                     for kind in [
@@ -295,4 +304,8 @@ impl App {
             });
         });
     }
+}
+
+fn editor_text<'a>(language: &str, russian: &'a str, english: &'a str) -> &'a str {
+    if language == "en" { english } else { russian }
 }
