@@ -4,13 +4,21 @@ use bevy_ecs::prelude::*;
 use engine_core::{Parent, Scene};
 use engine_render::mesh::Vertex;
 use glam::{Vec2, Vec3};
+#[path = "render/dialogs.rs"]
 mod dialogs;
+#[path = "render/dock.rs"]
 mod dock;
+#[path = "render/numeric_overlay.rs"]
 mod numeric_overlay;
+#[path = "render/outliner.rs"]
 mod outliner;
+#[path = "render/properties.rs"]
 mod properties;
+#[path = "render/scene.rs"]
 mod scene;
+#[path = "render/tools_panel.rs"]
 mod tools_panel;
+#[path = "render/top_bar.rs"]
 mod top_bar;
 use crate::editor::*;
 use crate::io::capture_snapshot;
