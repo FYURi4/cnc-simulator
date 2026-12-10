@@ -11,20 +11,44 @@ mod actions;
 mod camera;
 mod events;
 mod history;
+mod menu;
 mod render;
+mod settings;
 mod workspace;
 
 use workspace::{default_workspace, EditorTab};
+use settings::ApplicationSettings;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PendingOperation {
     NewProject,
     OpenProject,
     CloseProject,
+    ReturnToMenu,
     Exit,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum AppMode {
+    MainMenu,
+    Editor,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MenuPage {
+    Home,
+    Editor,
+    FreeRoom,
+    Scenarios,
+    Settings,
+}
+
 pub struct App {
+    pub mode: AppMode,
+    pub menu_page: MenuPage,
+    pub editor_initialized: bool,
+    pub menu_background: Option<egui::TextureHandle>,
+    pub application_settings: ApplicationSettings,
     pub state: Option<State>,
     pub window: Option<Arc<Window>>,
     pub input: InputState,
@@ -115,6 +139,11 @@ impl ViewDirection {
 impl App {
     pub fn new() -> Self {
         Self {
+            mode: AppMode::MainMenu,
+            menu_page: MenuPage::Home,
+            editor_initialized: false,
+            menu_background: None,
+            application_settings: ApplicationSettings::load(),
             state: None,
             window: None,
             input: InputState::new(),
