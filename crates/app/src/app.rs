@@ -16,8 +16,8 @@ mod render;
 pub mod settings;
 mod workspace;
 
-use workspace::{default_workspace, EditorTab};
 use settings::{ApplicationSettings, EditorSettings, LauncherSettings};
+use workspace::{default_workspace, EditorTab};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum PendingOperation {
