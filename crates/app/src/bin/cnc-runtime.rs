@@ -100,6 +100,7 @@ impl RuntimeApp {
                         }
                     });
                 });
+                None
             })
             .is_ok()
     }
