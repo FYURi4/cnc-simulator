@@ -54,7 +54,6 @@ impl ApplicationSettings {
     }
 }
 
-
 /// Preferences owned exclusively by the launcher. Runtime receives the selected
 /// locale as a command-line argument; the editor never reads this file.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -65,7 +64,7 @@ pub struct LauncherSettings {
 
 impl Default for LauncherSettings {
     fn default() -> Self {
-        Self { language: "ru".to_owned() }
+        Self {\n            language: "ru".to_owned(),\n        }
     }
 }
 
@@ -77,19 +76,19 @@ impl LauncherSettings {
     }
 
     pub fn load() -> Self {
-        let Some(path) = Self::path() else { return Self::default(); };
+        let Some(path) = Self::path() else {\n            return Self::default();\n        };
         std::fs::read_to_string(path)
             .ok()
             .and_then(|json| serde_json::from_str::<Self>(&json).ok())
             .map(|mut settings| {
-                if settings.language != "en" { settings.language = "ru".to_owned(); }
+                if settings.language != "en" {\n                    settings.language = "ru".to_owned();\n                }
                 settings
             })
             .unwrap_or_default()
     }
 
     pub fn save(&self) {
-        let Some(path) = Self::path() else { return; };
+        let Some(path) = Self::path() else {\n            return;\n        };
         if let Some(parent) = path.parent() {
             if let Err(error) = std::fs::create_dir_all(parent) {
                 eprintln!("Failed to create launcher settings directory: {error}");
@@ -106,7 +105,6 @@ impl LauncherSettings {
         }
     }
 }
-
 
 /// Editor locale is stored separately from launcher preferences.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
