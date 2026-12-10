@@ -31,7 +31,9 @@ CNC Simulator/
 │           ├── shared.lua
 │           └── entity.json
 ├── Config/
-│   └── project.json
+│   ├── project.json
+│   ├── launcher.json
+│   └── editor.json
 └── Cache/
 ```
 
@@ -68,3 +70,18 @@ The taxonomy is metadata on scene instances, not a folder convention for source 
 ## Compatibility
 
 Version 1 `.cncproj` files contain the complete map snapshot and remain the canonical format. The loader also accepts the temporary version 2 manifest format from earlier development builds and reads its active map.
+
+
+## Executable boundaries
+
+The workspace builds three binaries from the shared Rust application package:
+
+- `CNCLauncher` owns the main menu and launcher preferences.
+- `CNCEditor` starts directly in the project editor and owns editor preferences.
+- `CNCRuntime` hosts Free Room and scenario modes. The launcher passes the selected mode and locale as command-line arguments.
+
+All three applications reuse the engine crates; they are separate processes, not separate copies of the engine source.
+
+Locale ownership is intentionally isolated:
+- `Config/launcher.json` is read and written only by launcher UI code. Its language is forwarded to Runtime.
+- `Config/editor.json` is read and written by the editor. Launcher locale changes never overwrite it.
