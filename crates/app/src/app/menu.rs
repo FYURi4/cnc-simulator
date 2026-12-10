@@ -357,7 +357,10 @@ impl App {
             MenuAction::Page(page) => self.menu_page = page,
             MenuAction::Exit => self.should_exit = true,
             MenuAction::LaunchEditor => launch_sibling("CNCEditor", &[]),
-            MenuAction::LaunchRuntime(mode) => launch_sibling(\n                "CNCRuntime",\n                &["--mode", mode, "--language", &launcher_settings.language],\n            ),
+            MenuAction::LaunchRuntime(mode) => launch_sibling(
+                "CNCRuntime",
+                &["--mode", mode, "--language", &launcher_settings.language],
+            ),
         }
         if let Some(window) = &self.window {
             window.set_title("CNC Simulator");
@@ -393,7 +396,11 @@ impl App {
 }
 
 fn localized<'a>(language: &str, russian: &'a str, english: &'a str) -> &'a str {
-    if language == "en" {\n        english\n    } else {\n        russian\n    }
+    if language == "en" {
+        english
+    } else {
+        russian
+    }
 }
 
 fn launch_sibling(binary_name: &str, args: &[&str]) {
