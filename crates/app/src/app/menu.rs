@@ -348,7 +348,7 @@ impl App {
             self.application_settings.save();
         }
         if launcher_settings != self.launcher_settings {
-            self.launcher_settings = launcher_settings;
+            self.launcher_settings = launcher_settings.clone();
             self.launcher_settings.save();
         }
 
