@@ -46,6 +46,9 @@ impl ApplicationHandler for App {
             // grid, gizmos, or simulation systems are created until a mode is chosen.
             let state = pollster::block_on(State::new(window)).expect("init wgpu state");
             self.state = Some(state);
+            if self.start_in_editor {
+                self.enter_editor();
+            }
             if let Some(window) = &self.window {
                 window.request_redraw();
             }
