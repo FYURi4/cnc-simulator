@@ -2,6 +2,7 @@ use crate::app::{App, AppMode, MenuPage};
 use crate::editor::create_gizmo_objects;
 use crate::io::{build_default_scene, capture_snapshot};
 use crate::project::ProjectLayout;
+use std::process::Command;
 
 // Keep user-provided menu backgrounds within egui/wgpu's portable texture limit.
 const MAX_MENU_TEXTURE_SIDE: u32 = 2048;
@@ -10,7 +11,8 @@ const MAX_MENU_TEXTURE_SIDE: u32 = 2048;
 enum MenuAction {
     None,
     Page(MenuPage),
-    EnterEditor,
+    LaunchEditor,
+    LaunchRuntime(&'static str),
     Exit,
 }
 
@@ -18,6 +20,7 @@ impl App {
     pub(super) fn render_main_menu(&mut self) -> bool {
         let page = self.menu_page;
         let mut application_settings = self.application_settings.clone();
+        let mut launcher_settings = self.launcher_settings.clone();
         let mut action = MenuAction::None;
         let mut background_image = if self.menu_background.is_none() {
             ProjectLayout::default_workspace()
@@ -116,6 +119,25 @@ impl App {
                 }
             }
 
+            egui::Area::new(egui::Id::new("launcher_language_selector"))
+                .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-24.0, 20.0))
+                .show(ctx, |ui| {
+                    egui::Frame::new()
+                        .fill(egui::Color32::from_rgba_unmultiplied(10, 22, 35, 225))
+                        .stroke(egui::Stroke::new(1.0_f32, egui::Color32::from_gray(75)))
+                        .corner_radius(egui::CornerRadius::same(6))
+                        .inner_margin(egui::Margin::symmetric(10, 5))
+                        .show(ui, |ui| {
+                            egui::ComboBox::from_id_salt("launcher_language")
+                                .selected_text(if launcher_settings.language == "en" { "English" } else { "Русский" })
+                                .width(112.0)
+                                .show_ui(ui, |ui| {
+                                    ui.selectable_value(&mut launcher_settings.language, "ru".to_owned(), "Русский");
+                                    ui.selectable_value(&mut launcher_settings.language, "en".to_owned(), "English");
+                                });
+                        });
+                });
+
             egui::SidePanel::left("main_menu_navigation")
                 .resizable(false)
                 .exact_width(250.0)
@@ -126,11 +148,11 @@ impl App {
                     ui.label(egui::RichText::new("SIMULATOR").size(17.0).strong().color(egui::Color32::from_rgb(143, 169, 193)));
                     ui.add_space(48.0);
                     let items = [
-                        (MenuPage::Home, "Главная"),
-                        (MenuPage::Editor, "Редактор"),
+                        (MenuPage::Home, localized(&launcher_settings.language, "Главная", "Home")),
+                        (MenuPage::Editor, localized(&launcher_settings.language, "Редактор", "Editor")),
                         (MenuPage::FreeRoom, "Free Room"),
-                        (MenuPage::Scenarios, "Сценарии"),
-                        (MenuPage::Settings, "Настройки"),
+                        (MenuPage::Scenarios, localized(&launcher_settings.language, "Сценарии", "Scenarios")),
+                        (MenuPage::Settings, localized(&launcher_settings.language, "Настройки", "Settings")),
                     ];
                     for (target, label) in items {
                         let selected = page == target;
@@ -146,7 +168,7 @@ impl App {
                         ui.add_space(6.0);
                     }
                     ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                        if ui.add(egui::Button::new("Выход").min_size(egui::vec2(198.0, 42.0))).clicked() {
+                        if ui.add(egui::Button::new(localized(&launcher_settings.language, "Выход", "Exit")).min_size(egui::vec2(198.0, 42.0))).clicked() {
                             action = MenuAction::Exit;
                         }
                         ui.add_space(8.0);
@@ -174,9 +196,9 @@ impl App {
                                     );
                                 });
                             ui.add_space(12.0);
-                            ui.label(egui::RichText::new("Добро пожаловать").size(36.0).strong().color(egui::Color32::WHITE));
+                            ui.label(egui::RichText::new(localized(&launcher_settings.language, "Добро пожаловать", "Welcome")).size(36.0).strong().color(egui::Color32::WHITE));
                             ui.add_space(8.0);
-                            ui.label(egui::RichText::new("Создавайте производственные пространства, управляйте станками и проверяйте управляющие программы.").size(16.0).color(egui::Color32::from_rgb(218, 226, 235)));
+                            ui.label(egui::RichText::new(localized(&launcher_settings.language, "Создавайте производственные пространства, управляйте станками и проверяйте управляющие программы.", "Create production spaces, operate machines, and validate CNC programs.")).size(16.0).color(egui::Color32::from_rgb(218, 226, 235)));
                             ui.add_space(34.0);
                             egui::Frame::new()
                                 .fill(egui::Color32::from_rgba_unmultiplied(10, 22, 35, 205))
@@ -190,14 +212,14 @@ impl App {
                                     ui.set_min_width(420.0);
                                     ui.set_min_height(118.0);
                                     ui.label(
-                                        egui::RichText::new("Начать работу")
+                                        egui::RichText::new(localized(&launcher_settings.language, "Начать работу", "Get started"))
                                             .size(20.0)
                                             .strong()
                                             .color(egui::Color32::WHITE),
                                     );
                                     ui.add_space(12.0);
                                     let open_button = egui::Button::new(
-                                        egui::RichText::new("Открыть редактор")
+                                        egui::RichText::new(localized(&launcher_settings.language, "Открыть редактор", "Open Editor"))
                                             .strong()
                                             .color(egui::Color32::WHITE),
                                     )
@@ -209,7 +231,7 @@ impl App {
                                     .corner_radius(egui::CornerRadius::same(6));
                                     let button_width = ui.available_width();
                                     if ui.add_sized([button_width, 46.0], open_button).clicked() {
-                                        action = MenuAction::Page(MenuPage::Editor);
+                                        action = MenuAction::LaunchEditor;
                                     }
                                 });
                             ui.add_space(16.0);
@@ -239,26 +261,28 @@ impl App {
                         MenuPage::Editor => {
                             ui.label(egui::RichText::new("EDITOR").size(12.0).strong().color(egui::Color32::from_rgb(126, 164, 196)));
                             ui.add_space(12.0);
-                            ui.heading("Редактор проектов");
-                            ui.label("Создавайте новые проекты или открывайте существующие проекты и карты.");
+                            ui.heading(localized(&launcher_settings.language, "Редактор проектов", "Project Editor"));
+                            ui.label(localized(&launcher_settings.language, "Создавайте новые проекты или открывайте существующие проекты и карты.", "Create new projects or open existing projects and maps."));
                             ui.add_space(24.0);
-                            if ui.add_sized([260.0, 48.0], egui::Button::new("Создать новый проект")).clicked() {
-                                action = MenuAction::EnterEditor;
+                            if ui.add_sized([260.0, 48.0], egui::Button::new(localized(&launcher_settings.language, "Запустить редактор", "Launch Editor"))).clicked() {
+                                action = MenuAction::LaunchEditor;
                             }
                             ui.add_space(8.0);
-                            ui.label(egui::RichText::new("Открытие существующих проектов доступно через File → Open Project после запуска редактора.").size(12.0).color(egui::Color32::GRAY));
+                            ui.label(egui::RichText::new(localized(&launcher_settings.language, "Открытие проектов доступно внутри редактора.", "Open existing projects from inside the editor.")).size(12.0).color(egui::Color32::GRAY));
                         }
                         MenuPage::FreeRoom => {
-                            ui.heading("Free Room");
-                            ui.label("Выбор мастерской, производственного сохранения и продолжение самостоятельной работы.");
+                            ui.heading(localized(&launcher_settings.language, "Свободная мастерская", "Free Room"));
+                            ui.label(localized(&launcher_settings.language, "Выберите мастерскую и продолжите самостоятельную работу.", "Choose a workshop and continue working independently."));
                             ui.add_space(20.0);
-                            ui.label(egui::RichText::new("Производственный Runtime будет подключён следующим этапом.").color(egui::Color32::GRAY));
+                            ui.label(egui::RichText::new(localized(&launcher_settings.language, "Открыть отдельное приложение Runtime.", "Open the standalone Runtime application.")).color(egui::Color32::GRAY));
+                            if ui.add_sized([260.0, 46.0], egui::Button::new(localized(&launcher_settings.language, "Запустить Free Room", "Launch Free Room"))).clicked() { action = MenuAction::LaunchRuntime("free-room"); }
                         }
                         MenuPage::Scenarios => {
-                            ui.heading("Сценарии");
-                            ui.label("Каталог учебных и производственных заданий.");
+                            ui.heading(localized(&launcher_settings.language, "Сценарии", "Scenarios"));
+                            ui.label(localized(&launcher_settings.language, "Каталог учебных и производственных заданий.", "Training and production scenario catalog."));
                             ui.add_space(20.0);
-                            ui.label(egui::RichText::new("Система сценариев будет подключена отдельным этапом.").color(egui::Color32::GRAY));
+                            ui.label(egui::RichText::new(localized(&launcher_settings.language, "Открыть отдельное приложение Runtime.", "Open the standalone Runtime application.")).color(egui::Color32::GRAY));
+                            if ui.add_sized([260.0, 46.0], egui::Button::new(localized(&launcher_settings.language, "Запустить сценарии", "Launch Scenarios"))).clicked() { action = MenuAction::LaunchRuntime("scenario"); }
                         }
                         MenuPage::Settings => {
                             ui.label(
@@ -268,8 +292,8 @@ impl App {
                                     .color(egui::Color32::from_rgb(126, 164, 196)),
                             );
                             ui.add_space(8.0);
-                            ui.heading("Настройки приложения");
-                            ui.label("Эти параметры относятся только к главному меню и оболочке приложения.");
+                            ui.heading(localized(&launcher_settings.language, "Настройки приложения", "Launcher Settings"));
+                            ui.label(localized(&launcher_settings.language, "Эти параметры относятся только к лаунчеру.", "These preferences affect the launcher only."));
                             ui.add_space(22.0);
 
                             egui::Frame::group(ui.style())
@@ -278,9 +302,9 @@ impl App {
                                 .inner_margin(egui::Margin::same(18))
                                 .show(ui, |ui| {
                                     ui.set_max_width(620.0);
-                                    ui.label(egui::RichText::new("Внешний вид главного меню").size(17.0).strong().color(egui::Color32::WHITE));
+                                    ui.label(egui::RichText::new(localized(&launcher_settings.language, "Внешний вид главного меню", "Launcher appearance")).size(17.0).strong().color(egui::Color32::WHITE));
                                     ui.add_space(12.0);
-                                    ui.label("Затемнение фоновой фотографии");
+                                    ui.label(localized(&launcher_settings.language, "Затемнение фоновой фотографии", "Background image dimming"));
                                     let slider = egui::Slider::new(
                                         &mut application_settings.menu_background_dim,
                                         0.0..=0.85,
@@ -289,7 +313,7 @@ impl App {
                                     .custom_formatter(|value, _| format!("{:.0}%", value * 100.0));
                                     ui.add(slider);
                                     ui.label(
-                                        egui::RichText::new("Помогает сохранить читаемость текста поверх фотографии.")
+                                        egui::RichText::new(localized(&launcher_settings.language, "Помогает сохранить читаемость текста поверх фотографии.", "Keeps text readable over the background image."))
                                             .size(12.0)
                                             .color(egui::Color32::from_rgb(180, 196, 211)),
                                     );
@@ -301,11 +325,11 @@ impl App {
                                 .corner_radius(egui::CornerRadius::same(8))
                                 .inner_margin(egui::Margin::same(18))
                                 .show(ui, |ui| {
-                                    ui.label(egui::RichText::new("Настройки редактора").size(17.0).strong().color(egui::Color32::WHITE));
+                                    ui.label(egui::RichText::new(localized(&launcher_settings.language, "Настройки редактора", "Editor settings")).size(17.0).strong().color(egui::Color32::WHITE));
                                     ui.add_space(6.0);
-                                    ui.label("Камера, управление, сетка, инструменты и панели настраиваются отдельно внутри редактора.");
+                                    ui.label(localized(&launcher_settings.language, "Язык, камера, управление, сетка, инструменты и панели настраиваются отдельно внутри редактора.", "Language, camera, controls, grid, tools, and panels are configured separately inside the editor."));
                                     ui.add_space(6.0);
-                                    ui.label(egui::RichText::new("Настройки приложения не изменяют параметры редактора.").size(12.0).color(egui::Color32::from_rgb(126, 190, 225)));
+                                    ui.label(egui::RichText::new(localized(&launcher_settings.language, "Настройки лаунчера не изменяют параметры редактора.", "Launcher settings do not modify editor preferences.")).size(12.0).color(egui::Color32::from_rgb(126, 190, 225)));
                                 });
                         }
                     }
@@ -323,12 +347,17 @@ impl App {
             self.application_settings = application_settings;
             self.application_settings.save();
         }
+        if launcher_settings != self.launcher_settings {
+            self.launcher_settings = launcher_settings;
+            self.launcher_settings.save();
+        }
 
         match action {
             MenuAction::None => {}
             MenuAction::Page(page) => self.menu_page = page,
             MenuAction::Exit => self.should_exit = true,
-            MenuAction::EnterEditor => self.enter_editor(),
+            MenuAction::LaunchEditor => launch_sibling("CNCEditor", &[]),
+            MenuAction::LaunchRuntime(mode) => launch_sibling("CNCRuntime", &["--mode", mode, "--language", &launcher_settings.language]),
         }
         if let Some(window) = &self.window {
             window.set_title("CNC Simulator");
@@ -360,5 +389,30 @@ impl App {
             window.set_title("CNC Simulator — Editor");
             window.request_redraw();
         }
+    }
+}
+
+fn localized<'a>(language: &str, russian: &'a str, english: &'a str) -> &'a str {
+    if language == "en" { english } else { russian }
+}
+
+fn launch_sibling(binary_name: &str, args: &[&str]) {
+    let executable = match std::env::current_exe() {
+        Ok(path) => path,
+        Err(error) => {
+            eprintln!("Cannot locate launcher executable: {error}");
+            return;
+        }
+    };
+    let Some(directory) = executable.parent() else {
+        eprintln!("Launcher executable has no parent directory");
+        return;
+    };
+    let mut target = directory.join(binary_name);
+    if cfg!(target_os = "windows") {
+        target.set_extension("exe");
+    }
+    if let Err(error) = Command::new(&target).args(args).spawn() {
+        eprintln!("Failed to start {}: {error}", target.display());
     }
 }
