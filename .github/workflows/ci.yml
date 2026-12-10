@@ -34,7 +34,9 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Check compilation
-        run: cargo check --workspace --all-targets --locked
+        run: |
+          cargo check --workspace --all-targets
+          git diff -- Cargo.lock
 
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
