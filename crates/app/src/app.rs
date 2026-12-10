@@ -13,7 +13,7 @@ mod events;
 mod history;
 mod menu;
 mod render;
-mod settings;
+pub mod settings;
 mod workspace;
 
 use workspace::{default_workspace, EditorTab};
