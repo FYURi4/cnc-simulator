@@ -1,14 +1,5 @@
-mod app;
-mod editor;
-mod geometry;
-mod io;
-#[allow(dead_code)]
-mod project;
-mod types;
-mod ui;
-
 use anyhow::Result;
-use app::App;
+use app::app::App;
 use winit::event_loop::EventLoop;
 
 fn main() -> Result<()> {
