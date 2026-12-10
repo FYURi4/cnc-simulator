@@ -91,18 +91,20 @@ impl ApplicationHandler for RuntimeApp {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
-        let Some(state) = self.state.as_mut() else { return; };
-        let response = state.handle_egui_event(&event);
+        let response = self.state.as_mut().map(|state| state.handle_egui_event(&event));
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
-            WindowEvent::Resized(size) => state.resize(size),
+            WindowEvent::Resized(size) => {
+                if let Some(state) = self.state.as_mut() { state.resize(size); }
+            }
             WindowEvent::RedrawRequested => {
                 if !self.render() { event_loop.exit(); }
             }
-            _ if !response.consumed => {
-                if let Some(window) = &self.window { window.request_redraw(); }
+            _ => {
+                if response.is_some_and(|response| !response.consumed) {
+                    if let Some(window) = &self.window { window.request_redraw(); }
+                }
             }
-            _ => {}
         }
     }
 }
