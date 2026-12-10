@@ -1,5 +1,4 @@
 use anyhow::Result;
-use app::project::ProjectLayout;
 use engine_render::state::State;
 use std::sync::Arc;
 use winit::{
@@ -110,12 +109,6 @@ impl ApplicationHandler for RuntimeApp {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         event_loop.set_control_flow(ControlFlow::Wait);
         if self.window.is_none() {
-            if let Ok(workspace) = ProjectLayout::default_workspace() {
-                if let Err(error) = workspace.create_directories() {
-                    eprintln!("Failed to initialize the workspace: {error}");
-                }
-            }
-
             let title = match (self.mode, self.language.as_str()) {
                 (RuntimeMode::FreeRoom, "en") => "CNC Simulator — Free Room",
                 (RuntimeMode::Scenarios, "en") => "CNC Simulator — Scenarios",
