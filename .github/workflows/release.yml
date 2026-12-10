@@ -22,12 +22,10 @@ jobs:
           - platform: Windows x64
             os: windows-latest
             target: x86_64-pc-windows-msvc
-            binary: app.exe
             archive: cnc-simulator-windows-x64.zip
           - platform: Linux x64
             os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            binary: app
             archive: cnc-simulator-linux-x64.tar.gz
 
     runs-on: ${{ matrix.os }}
@@ -69,14 +67,16 @@ jobs:
         run: cargo test --workspace --all-targets --locked
 
       - name: Build application
-        run: cargo build --package app --release --locked --target ${{ matrix.target }}
+        run: cargo build --package app --bins --release --locked --target ${{ matrix.target }}
 
       - name: Package Windows build
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.binary }}" "dist/cnc-simulator.exe"
+          Copy-Item "target/${{ matrix.target }}/release/CNCLauncher.exe" "dist/CNCLauncher.exe"
+          Copy-Item "target/${{ matrix.target }}/release/CNCEditor.exe" "dist/CNCEditor.exe"
+          Copy-Item "target/${{ matrix.target }}/release/CNCRuntime.exe" "dist/CNCRuntime.exe"
           Copy-Item README.md dist/
           Compress-Archive -Path dist/* -DestinationPath "${{ matrix.archive }}" -Force
 
@@ -85,7 +85,9 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" dist/cnc-simulator
+          cp "target/${{ matrix.target }}/release/CNCLauncher" dist/CNCLauncher
+          cp "target/${{ matrix.target }}/release/CNCEditor" dist/CNCEditor
+          cp "target/${{ matrix.target }}/release/CNCRuntime" dist/CNCRuntime
           cp README.md dist/
           tar -czf "${{ matrix.archive }}" -C dist .
 
