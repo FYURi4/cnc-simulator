@@ -11,7 +11,9 @@ use winit::{
     window::{Window, WindowId},
 };
 
+#[path = "events/keyboard.rs"]
 mod keyboard;
+#[path = "events/pointer.rs"]
 mod pointer;
 
 impl ApplicationHandler for App {
