@@ -1,5 +1,4 @@
 use crate::app::App;
-use std::process::Command;
 use crate::editor::*;
 use crate::io::*;
 use crate::project::ProjectLayout;
@@ -7,6 +6,7 @@ use crate::types::*;
 use engine_core::{Parent, Transform};
 use engine_render::mesh::MeshKind;
 use glam::Vec3;
+use std::process::Command;
 
 fn set_object_pivot(
     scene: &mut engine_core::Scene,
