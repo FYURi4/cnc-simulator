@@ -1,5 +1,21 @@
+#[path = "../app.rs"]
+mod app;
+#[path = "../editor.rs"]
+mod editor;
+#[path = "../geometry.rs"]
+mod geometry;
+#[path = "../io.rs"]
+mod io;
+#[allow(dead_code)]
+#[path = "../project.rs"]
+mod project;
+#[path = "../types.rs"]
+mod types;
+#[path = "../ui.rs"]
+mod ui;
+
 use anyhow::Result;
-use app::app::App;
+use app::App;
 use winit::event_loop::EventLoop;
 
 fn main() -> Result<()> {
