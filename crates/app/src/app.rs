@@ -7,13 +7,21 @@ use std::sync::Arc;
 use std::time::Instant;
 use winit::window::Window;
 
+#[path = "app/actions.rs"]
 mod actions;
+#[path = "app/camera.rs"]
 mod camera;
+#[path = "app/events.rs"]
 mod events;
+#[path = "app/history.rs"]
 mod history;
+#[path = "app/menu.rs"]
 mod menu;
+#[path = "app/render.rs"]
 mod render;
+#[path = "app/settings.rs"]
 pub mod settings;
+#[path = "app/workspace.rs"]
 mod workspace;
 
 use settings::{ApplicationSettings, EditorSettings, LauncherSettings};
